@@ -86,27 +86,27 @@ describe('matchPattern', () => {
     // ---------------------------- [^] tests ----------------------------
 
     // ---------------------------- sequence tests ----------------------------
-    test('\\d apple matches "1 apple"', () => {
+    test('String.raw`\\d` apple matches "1 apple"', () => {
         expect(matchPattern('1 apple', String.raw`\d apple`)).toBe(true);
     });
 
-    test('\\d apple does not match "1 orange"', () => {
+    test('String.raw`\\d` apple does not match "1 orange"', () => {
         expect(matchPattern('1 orange', String.raw`\d apple`)).toBe(false);
     });
 
-    test('\\d\\d\\d apples matches sentence with 100 apples', () => {
+    test('String.raw`\\d\\d\\d` apples matches sentence with 100 apples', () => {
         expect(matchPattern('I got 100 apples from the store', String.raw`\d\d\d apples`)).toBe(true);
     });
 
-    test('\\d\\d\\d apples does not match when only one digit present', () => {
+    test('String.raw`\\d\\d\\d` apples does not match when only one digit present', () => {
         expect(matchPattern('I got 1 apple from the store', String.raw`\d\d\d apples`)).toBe(false);
     });
 
-    test('\\d \\w\\w\\ws matches "4 cats"', () => {
+    test('String.raw`\\d \\w\\w\\ws` matches "4 cats"', () => {
         expect(matchPattern('4 cats', String.raw`\d \w\w\ws`)).toBe(true);
     });
 
-    test('\\d \\w\\w\\ws does not match "1 dog"', () => {
+    test('String.raw`\\d \\w\\w\\ws` does not match "1 dog"', () => {
         expect(matchPattern('1 dog', String.raw`\d \w\w\ws`)).toBe(false);
     });
     // ---------------------------- sequence tests ----------------------------
@@ -124,12 +124,36 @@ describe('matchPattern', () => {
         expect(matchPattern('slog', String.raw`^log`)).toBe(false);
     });
 
-    test('^\d\d\d matches "123abc" at start', () => {
+    test('String.raw`^\\d\\d\\d` matches "123abc" at start', () => {
         expect(matchPattern('123abc', String.raw`^\d\d\d`)).toBe(true);
     });
 
-    test('^\d\d\d does not match when digits are not at start', () => {
+    test('String.raw`^\\d\\d\\d` does not match when digits are not at start', () => {
         expect(matchPattern('abc123', String.raw`^\d\d\d`)).toBe(false);
+    });
+
+    test('dog$ matches "dog" at end', () => {
+        expect(matchPattern('dog', String.raw`dog$`)).toBe(true);
+    });
+
+    test('dog$ matches "hotdog" at end', () => {
+        expect(matchPattern('hotdog', String.raw`dog$`)).toBe(true);
+    });
+
+    test('dog$ does not match "dogs" at end', () => {
+        expect(matchPattern('dogs', String.raw`dog$`)).toBe(false);
+    });
+
+    test('String.raw`\\d\\d\\d$` matches "abc123" at end', () => {
+        expect(matchPattern('abc123', String.raw`\d\d\d$`)).toBe(true);
+    });
+
+    test('String.raw`\\w\\w\\w$` does not match "abc123@" at end', () => {
+        expect(matchPattern('abc123@', String.raw`\w\w\w$`)).toBe(false);
+    });
+
+    test('String.raw`\\w\\w\\w$` matches "abc123cde" at end', () => {
+        expect(matchPattern('abc123cde', String.raw`\w\w\w$`)).toBe(true);
     });
     // ----------------------------- anchor tests -----------------------------
 
