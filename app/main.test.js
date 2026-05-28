@@ -67,6 +67,24 @@ describe('matchPattern', () => {
     });
     // ---------------------------- [] tests ----------------------------
 
+    // ---------------------------- [^] tests ----------------------------
+    test('[^abc] matches cat', () => {
+        expect(matchPattern('cat', String.raw`[^abc]`)).toBe(true);
+    });
+
+    test('[^abc] does not match cab', () => {
+        expect(matchPattern('cab', String.raw`[^abc]`)).toBe(false);
+    });
+
+    test('[^123] matches a1b2c3 because letters are not digits', () => {
+        expect(matchPattern('a1b2c3', String.raw`[^123]`)).toBe(true);
+    });
+
+    test('[^123] does not match 123', () => {
+        expect(matchPattern('123', String.raw`[^123]`)).toBe(false);
+    });
+    // ---------------------------- [^] tests ----------------------------
+
     // test('unknown pattern - throws error', () => {
     //     expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
     // });
