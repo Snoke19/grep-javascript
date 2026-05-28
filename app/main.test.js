@@ -9,23 +9,23 @@ describe('matchPattern', () => {
         expect(matchPattern('hello', 'x')).toBe(false);
     });
 
-    test('digit pattern \\d - match', () => {
+    test('digit pattern String.raw`\\d` - match', () => {
         expect(matchPattern('abc123', String.raw`\d`)).toBe(true);
     });
 
-    test('digit pattern \\d - no match', () => {
+    test('digit pattern String.raw`\\d` - no match', () => {
         expect(matchPattern('abcxyz', String.raw`\d`)).toBe(false);
     });
 
-    test('word pattern \\w - letter match', () => {
+    test('word pattern String.raw`\\w` - letter match', () => {
         expect(matchPattern('hello_world', String.raw`\w`)).toBe(true);
     });
 
-    test('word pattern \\w - underscore match', () => {
+    test('word pattern String.raw`\\w` - underscore match', () => {
         expect(matchPattern('_test_', String.raw`\w`)).toBe(true);
     });
 
-    test('word pattern \\w - no match', () => {
+    test('word pattern String.raw`\\w` - no match', () => {
         expect(matchPattern('!!!', String.raw`\w`)).toBe(false);
     });
 
