@@ -169,6 +169,36 @@ describe('matchPattern', () => {
     });
     // ---------------------------- quantifier tests ----------------------------
 
+    // ---------------------------- wildcard tests ----------------------------
+    test('d.g matches "dog"', () => {
+        expect(matchPattern('dog', String.raw`d.g`)).toBe(true);
+    });
+
+    test('d.g matches "dag"', () => {
+        expect(matchPattern('dag', String.raw`d.g`)).toBe(true);
+    });
+
+    test('d.g matches "d9g"', () => {
+        expect(matchPattern('d9g', String.raw`d.g`)).toBe(true);
+    });
+
+    test('d.g does not match "cog"', () => {
+        expect(matchPattern('cog', String.raw`d.g`)).toBe(false);
+    });
+
+    test('d.g does not match "dg"', () => {
+        expect(matchPattern('dg', String.raw`d.g`)).toBe(false);
+    });
+
+    test('... matches "cat"', () => {
+        expect(matchPattern('cat', String.raw`...`)).toBe(true);
+    });
+
+    test('String.raw`.\\d.` matches "a1b"', () => {
+        expect(matchPattern('a1b', String.raw`.\d.`)).toBe(true);
+    });
+    // ---------------------------- wildcard tests ----------------------------
+
     // ----------------------------- anchor tests -----------------------------
     test('^log matches "log" at start', () => {
         expect(matchPattern('log', String.raw`^log`)).toBe(true);
