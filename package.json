@@ -1,16 +1,19 @@
 {
     "name": "@/own-grep",
     "version": "1.0.0",
+    "type": "module",
     "description": "Own Grep challenge!",
     "main": "main.js",
     "scripts": {
         "dev": "node app/main.js",
-        "test": "jest"
+        "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
     },
     "keywords": [
         "build-your-own-x"
     ],
     "author": "",
     "license": "MIT",
-    "dependencies": {}
+    "devDependencies": {
+        "jest": "^30.4.2"
+    }
 }
