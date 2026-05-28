@@ -85,6 +85,32 @@ describe('matchPattern', () => {
     });
     // ---------------------------- [^] tests ----------------------------
 
+    // ---------------------------- sequence tests ----------------------------
+    test('\\d apple matches "1 apple"', () => {
+        expect(matchPattern('1 apple', String.raw`\d apple`)).toBe(true);
+    });
+
+    test('\\d apple does not match "1 orange"', () => {
+        expect(matchPattern('1 orange', String.raw`\d apple`)).toBe(false);
+    });
+
+    test('\\d\\d\\d apples matches sentence with 100 apples', () => {
+        expect(matchPattern('I got 100 apples from the store', String.raw`\d\d\d apples`)).toBe(true);
+    });
+
+    test('\\d\\d\\d apples does not match when only one digit present', () => {
+        expect(matchPattern('I got 1 apple from the store', String.raw`\d\d\d apples`)).toBe(false);
+    });
+
+    test('\\d \\w\\w\\ws matches "4 cats"', () => {
+        expect(matchPattern('4 cats', String.raw`\d \w\w\ws`)).toBe(true);
+    });
+
+    test('\\d \\w\\w\\ws does not match "1 dog"', () => {
+        expect(matchPattern('1 dog', String.raw`\d \w\w\ws`)).toBe(false);
+    });
+    // ---------------------------- sequence tests ----------------------------
+
     // test('unknown pattern - throws error', () => {
     //     expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
     // });
