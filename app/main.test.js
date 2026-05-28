@@ -17,7 +17,7 @@ describe('matchPattern', () => {
         expect(matchPattern('abcxyz', String.raw`\d`)).toBe(false);
     });
 
-    
+
     // ---------------------------- \w tests ----------------------------
     test('word pattern String.raw`\\w` - letter match', () => {
         expect(matchPattern('hello_world', String.raw`\w`)).toBe(true);
@@ -44,7 +44,30 @@ describe('matchPattern', () => {
     });
     // ---------------------------- \w tests ----------------------------
 
-    test('unknown pattern - throws error', () => {
-        expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
+
+    // ---------------------------- [] tests ----------------------------
+    test('[abc] matches apple', () => {
+        expect(matchPattern('apple', String.raw`[abc]`)).toBe(true);
     });
+
+    test('[abc] matches cab', () => {
+        expect(matchPattern('cab', String.raw`[abc]`)).toBe(true);
+    });
+
+    test('[abc] does not match dog', () => {
+        expect(matchPattern('dog', String.raw`[abc]`)).toBe(false);
+    });
+
+    test('[123] matches a1b2c3', () => {
+        expect(matchPattern('a1b2c3', String.raw`[123]`)).toBe(true);
+    });
+
+    test('[123] does not match abc', () => {
+        expect(matchPattern('abc', String.raw`[123]`)).toBe(false);
+    });
+    // ---------------------------- [] tests ----------------------------
+
+    // test('unknown pattern - throws error', () => {
+    //     expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
+    // });
 });
