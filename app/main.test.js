@@ -139,6 +139,34 @@ describe('matchPattern', () => {
     test('String.raw`\\d+` matches "123"', () => {
         expect(matchPattern('123', String.raw`\d+`)).toBe(true);
     });
+
+    test('dogs? matches "dog"', () => {
+        expect(matchPattern('dog', String.raw`dogs?`)).toBe(true);
+    });
+
+    test('dogs? matches "dogs"', () => {
+        expect(matchPattern('dogs', String.raw`dogs?`)).toBe(true);
+    });
+
+    test('dogs? does not match "cat"', () => {
+        expect(matchPattern('cat', String.raw`dogs?`)).toBe(false);
+    });
+
+    test('colou?r matches "color"', () => {
+        expect(matchPattern('color', String.raw`colou?r`)).toBe(true);
+    });
+
+    test('colou?r matches "colour"', () => {
+        expect(matchPattern('colour', String.raw`colou?r`)).toBe(true);
+    });
+
+    test('String.raw`\\d?` matches "5"', () => {
+        expect(matchPattern('5', String.raw`\d?`)).toBe(true);
+    });
+
+    test('String.raw`\\d?` matches empty string', () => {
+        expect(matchPattern('', String.raw`\d?`)).toBe(true);
+    });
     // ---------------------------- quantifier tests ----------------------------
 
     // ----------------------------- anchor tests -----------------------------
