@@ -111,6 +111,36 @@ describe('matchPattern', () => {
     });
     // ---------------------------- sequence tests ----------------------------
 
+    // ---------------------------- quantifier tests ----------------------------
+    test('a+ matches "apple"', () => {
+        expect(matchPattern('apple', String.raw`a+`)).toBe(true);
+    });
+
+    test('a+ matches "SaaS"', () => {
+        expect(matchPattern('SaaS', String.raw`a+`)).toBe(true);
+    });
+
+    test('a+ does not match "dog"', () => {
+        expect(matchPattern('dog', String.raw`a+`)).toBe(false);
+    });
+
+    test('ca+ts matches "cats"', () => {
+        expect(matchPattern('cats', String.raw`ca+ts`)).toBe(true);
+    });
+
+    test('ca+ts matches "caats"', () => {
+        expect(matchPattern('caats', String.raw`ca+ts`)).toBe(true);
+    });
+
+    test('ca+ts does not match "cts"', () => {
+        expect(matchPattern('cts', String.raw`ca+ts`)).toBe(false);
+    });
+
+    test('String.raw`\\d+` matches "123"', () => {
+        expect(matchPattern('123', String.raw`\d+`)).toBe(true);
+    });
+    // ---------------------------- quantifier tests ----------------------------
+
     // ----------------------------- anchor tests -----------------------------
     test('^log matches "log" at start', () => {
         expect(matchPattern('log', String.raw`^log`)).toBe(true);
