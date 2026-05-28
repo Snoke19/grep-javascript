@@ -1,0 +1,16 @@
+{
+    "name": "@/own-grep",
+    "version": "1.0.0",
+    "description": "Own Grep challenge!",
+    "main": "main.js",
+    "scripts": {
+        "dev": "node app/main.js",
+        "test": "jest"
+    },
+    "keywords": [
+        "build-your-own-x"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {}
+}

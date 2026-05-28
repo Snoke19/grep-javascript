@@ -1,0 +1,35 @@
+const { matchPattern } = require('./main');
+
+describe('matchPattern', () => {
+  test('single character pattern - match', () => {
+    expect(matchPattern('hello', 'e')).toBe(true);
+  });
+
+  test('single character pattern - no match', () => {
+    expect(matchPattern('hello', 'x')).toBe(false);
+  });
+
+  test('digit pattern \\d - match', () => {
+    expect(matchPattern('abc123', String.raw`\d`)).toBe(true);
+  });
+
+  test('digit pattern \\d - no match', () => {
+    expect(matchPattern('abcxyz', String.raw`\d`)).toBe(false);
+  });
+
+  test('word pattern \\w - letter match', () => {
+    expect(matchPattern('hello_world', String.raw`\w`)).toBe(true);
+  });
+
+  test('word pattern \\w - underscore match', () => {
+    expect(matchPattern('_test_', String.raw`\w`)).toBe(true);
+  });
+
+  test('word pattern \\w - no match', () => {
+    expect(matchPattern('!!!', String.raw`\w`)).toBe(false);
+  });
+
+  test('unknown pattern - throws error', () => {
+    expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
+  });
+});
