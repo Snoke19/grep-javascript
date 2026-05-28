@@ -249,3 +249,57 @@ describe('matchPattern', () => {
     //     expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
     // });
 });
+
+describe('Alternation Operator (|)', () => {
+    
+    // 1. Basic Alternation Tests
+    describe('Basic behavior (cat|dog)', () => {
+        const pattern = String.raw`(cat|dog)`;
+
+        test('matches the first alternative "cat"', () => {
+            expect(matchPattern('cat', pattern)).toBe(true);
+        });
+
+        test('matches the second alternative "dog"', () => {
+            expect(matchPattern('dog', pattern)).toBe(true);
+        });
+
+        test('does not match an completely unrelated string "apple"', () => {
+            expect(matchPattern('apple', pattern)).toBe(false);
+        });
+
+        test('matches if the input contains one of the alternatives ("doghouse")', () => {
+            expect(matchPattern('doghouse', pattern)).toBe(true);
+        });
+    });
+
+    // 2. Embedded Alternation Tests
+    describe('Alternation inside a sentence context', () => {
+        const pattern = String.raw`I like (cats|dogs)`;
+
+        test('matches prefix with first alternative', () => {
+            expect(matchPattern('I like cats', pattern)).toBe(true);
+        });
+
+        test('matches prefix with second alternative', () => {
+            expect(matchPattern('I like dogs', pattern)).toBe(true);
+        });
+
+        test('does not match if the surrounding context is wrong', () => {
+            expect(matchPattern('I hate cats', pattern)).toBe(false);
+        });
+    });
+
+    // 3. Multi-option Alternation Tests
+    describe('Multiple alternatives (red|blue|green)', () => {
+        const pattern = String.raw`(red|blue|green)`;
+
+        test('matches a middle alternative ("blue")', () => {
+            expect(matchPattern('blue', pattern)).toBe(true);
+        });
+
+        test('matches a trailing alternative ("green")', () => {
+            expect(matchPattern('green', pattern)).toBe(true);
+        });
+    });
+});
