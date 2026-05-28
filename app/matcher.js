@@ -31,6 +31,9 @@ function buildRegexSource(pattern) {
             // keep inner as-is to allow ranges and negation
             src += '[' + inner + ']';
             i = end + 1;
+        } else if (ch === '^' && i === 0) {
+            src += '^';
+            i += 1;
         } else {
             src += escapeForRegex(ch);
             i += 1;

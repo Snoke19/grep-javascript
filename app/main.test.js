@@ -111,6 +111,28 @@ describe('matchPattern', () => {
     });
     // ---------------------------- sequence tests ----------------------------
 
+    // ----------------------------- anchor tests -----------------------------
+    test('^log matches "log" at start', () => {
+        expect(matchPattern('log', String.raw`^log`)).toBe(true);
+    });
+
+    test('^log matches "logs" at start', () => {
+        expect(matchPattern('logs', String.raw`^log`)).toBe(true);
+    });
+
+    test('^log does not match "slog"', () => {
+        expect(matchPattern('slog', String.raw`^log`)).toBe(false);
+    });
+
+    test('^\d\d\d matches "123abc" at start', () => {
+        expect(matchPattern('123abc', String.raw`^\d\d\d`)).toBe(true);
+    });
+
+    test('^\d\d\d does not match when digits are not at start', () => {
+        expect(matchPattern('abc123', String.raw`^\d\d\d`)).toBe(false);
+    });
+    // ----------------------------- anchor tests -----------------------------
+
     // test('unknown pattern - throws error', () => {
     //     expect(() => matchPattern('test', 'abc')).toThrow('Unhandled pattern abc');
     // });
