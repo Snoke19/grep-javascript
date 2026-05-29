@@ -10,13 +10,22 @@ function main() {
     process.exit(1);
   }
 
-  if (matchPattern(inputLine, pattern)) {
+  const lines = inputLine.split(/\r?\n/);
+
+  let hasMatch = false;
+
+  for (const line of lines) {
+    if (matchPattern(line, pattern)) {
+      console.log(line);
+      hasMatch = true;
+    }
+  }
+
+  if (hasMatch) {
     process.exit(0);
   } else {
     process.exit(1);
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
-}
+main();
