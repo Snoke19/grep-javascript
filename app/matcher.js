@@ -3,4 +3,9 @@ function matchPattern(inputLine, pattern) {
     return reg.test(inputLine);
 }
 
-export { matchPattern };
+function getMatches(inputLine, pattern) {
+    const reg = new RegExp(pattern, "g");
+    return inputLine.match(reg) ?? [];
+}
+
+export { getMatches, matchPattern };
