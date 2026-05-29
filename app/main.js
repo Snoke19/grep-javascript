@@ -1,4 +1,4 @@
-import { getFirstMatch, getMatches, matchPattern } from './matcher.js';
+import { getMatches, getMatchesWithIndexes, matchPattern } from './matcher.js';
 import fs from 'node:fs';
 
 function main() {
@@ -29,7 +29,7 @@ function main() {
       }
     } else if (matchPattern(line, pattern)) {
       if (shouldColor) {
-        console.log(highlightFirstMatch(line, pattern));
+        console.log(highlightMatches(line, pattern));
       } else {
         console.log(line);
       }
@@ -63,19 +63,26 @@ function getColorMode(args) {
   return colorMode;
 }
 
-function highlightFirstMatch(line, pattern) {
-  const match = getFirstMatch(line, pattern);
+function highlightMatches(line, pattern) {
+  const matches = getMatchesWithIndexes(line, pattern);
 
-  if (!match) {
+  if (matches.length === 0) {
     return line;
   }
 
-  const matchStart = match.index;
-  const matchEnd = matchStart + match.text.length;
-  const beforeMatch = line.slice(0, matchStart);
-  const afterMatch = line.slice(matchEnd);
+  let highlightedLine = "";
+  let currentIndex = 0;
 
-  return `${beforeMatch}\x1b[01;31m${match.text}\x1b[m${afterMatch}`;
+  for (const match of matches) {
+    const matchStart = match.index;
+    const matchEnd = matchStart + match.text.length;
+
+    highlightedLine += line.slice(currentIndex, matchStart);
+    highlightedLine += `\x1b[01;31m${match.text}\x1b[m`;
+    currentIndex = matchEnd;
+  }
+
+  return highlightedLine + line.slice(currentIndex);
 }
 
 main();
