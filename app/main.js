@@ -21,10 +21,7 @@ function main() {
 
   for (const line of lines) {
     if (onlyMatching) {
-      const matches = getMatches(line, pattern);
-
-      for (const match of matches) {
-        console.log(match);
+      if (showOnlyMatching(line, pattern, shouldColor)) {
         hasMatch = true;
       }
     } else if (matchPattern(line, pattern)) {
@@ -43,6 +40,23 @@ function main() {
   } else {
     process.exit(1);
   }
+}
+
+function showOnlyMatching(line, pattern, shouldColor = false) {
+  const matches = getMatches(line, pattern);
+  let lineMatched = false;
+
+  for (let match of matches) {
+    lineMatched = true;
+
+    if (shouldColor) {
+      match = highlightMatches(match, pattern);
+    }
+
+    console.log(match);
+  }
+
+  return lineMatched;
 }
 
 function getColorMode(args) {
