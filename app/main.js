@@ -1,14 +1,17 @@
-import { getMatches, matchPattern } from './matcher.js';
+import { getFirstMatch, getMatches, matchPattern } from './matcher.js';
 import fs from 'node:fs';
 
 function main() {
-  const onlyMatching = process.argv[2] === "-o";
-  const expressionFlagIndex = onlyMatching ? 3 : 2;
-  const pattern = process.argv[expressionFlagIndex + 1];
+  const args = process.argv.slice(2);
+  const onlyMatching = args.includes("-o");
+  const colorMode = getColorMode(args);
+  const shouldColor = colorMode === "always" || (colorMode === "auto" && process.stdout.isTTY);
+  const expressionFlagIndex = args.indexOf("-E");
+  const pattern = args[expressionFlagIndex + 1];
   const inputLine = fs.readFileSync(0, "utf-8").trim();
 
-  if (process.argv[expressionFlagIndex] !== "-E") {
-    console.log(onlyMatching ? "Expected second argument to be '-E'" : "Expected first argument to be '-E'");
+  if (expressionFlagIndex === -1) {
+    console.log("Expected argument '-E'");
     process.exit(1);
   }
 
@@ -25,7 +28,12 @@ function main() {
         hasMatch = true;
       }
     } else if (matchPattern(line, pattern)) {
-      console.log(line);
+      if (shouldColor) {
+        console.log(highlightFirstMatch(line, pattern));
+      } else {
+        console.log(line);
+      }
+
       hasMatch = true;
     }
   }
@@ -35,6 +43,39 @@ function main() {
   } else {
     process.exit(1);
   }
+}
+
+function getColorMode(args) {
+  const colorArg = args.find((arg) => arg.startsWith("--color="));
+
+  if (!colorArg) {
+    return "never";
+  }
+
+  const colorMode = colorArg.slice("--color=".length);
+  const supportedModes = ["always", "auto", "never"];
+
+  if (!supportedModes.includes(colorMode)) {
+    console.log("Expected --color to be 'always', 'auto', or 'never'");
+    process.exit(1);
+  }
+
+  return colorMode;
+}
+
+function highlightFirstMatch(line, pattern) {
+  const match = getFirstMatch(line, pattern);
+
+  if (!match) {
+    return line;
+  }
+
+  const matchStart = match.index;
+  const matchEnd = matchStart + match.text.length;
+  const beforeMatch = line.slice(0, matchStart);
+  const afterMatch = line.slice(matchEnd);
+
+  return `${beforeMatch}\x1b[01;31m${match.text}\x1b[m${afterMatch}`;
 }
 
 main();

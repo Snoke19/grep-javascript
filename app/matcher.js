@@ -8,4 +8,18 @@ function getMatches(inputLine, pattern) {
     return inputLine.match(reg) ?? [];
 }
 
-export { getMatches, matchPattern };
+function getFirstMatch(inputLine, pattern) {
+    const reg = new RegExp(pattern);
+    const match = reg.exec(inputLine);
+
+    if (!match) {
+        return null;
+    }
+
+    return {
+        text: match[0],
+        index: match.index,
+    };
+}
+
+export { getFirstMatch, getMatches, matchPattern };
