@@ -1,22 +1,13 @@
 import { Matcher } from './matcher.js';
 import readline from 'node:readline';
-import { parseArgs } from 'node:util';
-import { Flags } from './flags.js';
+import { Flags } from './settings/flags.js';
+import { TerminalArgs } from './settings/terminal_args.js';
+import { OutputStrategyFactory } from './strategies/output_strategy.js';
 
 function main() {
-  const { values, positionals } = parseArgs({
-    args: process.argv.slice(2),
-    options: {
-      E: { type: 'boolean' },
-      F: { type: 'boolean' },
-      G: { type: 'boolean' },
-      P: { type: 'boolean' },
-      o: { type: 'boolean' },
-      c: { type: 'boolean' },
-      color: { type: 'string', default: 'never' }
-    },
-    allowPositionals: true
-  });
+  const terminalArgs = new TerminalArgs();
+  const values = terminalArgs.getValues();
+  const positionals = terminalArgs.getPositionals();
 
   const pattern = positionals[0];
 
@@ -28,9 +19,9 @@ function main() {
 
   const flags = new Flags(values, pattern);
   const matcher = new Matcher(flags);
+  const strategy = OutputStrategyFactory.getStrategy(flags);
 
   let hasMatch = false;
-  let matchCount = 0;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -39,45 +30,17 @@ function main() {
   });
 
   rl.on('line', (line) => {
-    const matched = matcher.match(line);
+    const isMatch = matcher.match(line);
 
-    if (matched) {
+    if (isMatch) {
       hasMatch = true;
-      matchCount++;
     }
 
-    if (flags.getCount() && !flags.getOnlyMatching()) {
-      return;
-    }
-
-    if (flags.getOnlyMatching()) {
-      const matches = matcher.getMatches(line);
-      if (matches.length > 0) {
-        if (flags.getCount()) {
-          console.log(matches.length);
-        } else {
-          for (const match of matches) {
-            if (flags.getShouldColor()) {
-              console.log(matcher.highlight(match));
-            } else {
-              console.log(match);
-            }
-          }
-        }
-      }
-    } else if (matched) {
-      if (flags.getShouldColor()) {
-        console.log(matcher.highlight(line));
-      } else {
-        console.log(line);
-      }
-    }
+    strategy.processLine(line, matcher, isMatch);
   });
 
   rl.on('close', () => {
-    if (flags.getCount() && !flags.getOnlyMatching()) {
-      console.log(matchCount);
-    }
+    strategy.onClose();
     process.exitCode = hasMatch ? 0 : 1;
   });
 }

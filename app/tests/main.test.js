@@ -1,4 +1,4 @@
-import { matchPattern } from './matcher.js';
+import { matchPattern } from '../matcher.js';
 
 describe('matchPattern', () => {
     test('single character pattern - match', () => {
@@ -251,7 +251,7 @@ describe('matchPattern', () => {
 });
 
 describe('Alternation Operator (|)', () => {
-    
+
     // 1. Basic Alternation Tests
     describe('Basic behavior (cat|dog)', () => {
         const pattern = String.raw`(cat|dog)`;
