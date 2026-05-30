@@ -1,13 +1,27 @@
 import { getMatches, getMatchesWithIndexes, matchPattern } from './matcher.js';
 import readline from 'node:readline';
+import { parseArgs } from 'node:util';
 
 function main() {
+
+  const { values, positionals } = parseArgs({
+    args: process.argv.slice(2),
+    options: {
+      E: { type: 'string' },
+      o: { type: 'boolean' },
+      color: { type: 'string', default: 'never' }
+    },
+    allowPositionals: true
+  })
+
+  const pattern = values.E;
+  const onlyMatching = values.o;
+  const colorArg = values.color;
+
   const args = process.argv.slice(2);
-  const onlyMatching = args.includes("-o");
-  const colorMode = getColorMode(args);
-  const shouldColor = colorMode === "always" || (colorMode === "auto" && process.stdout.isTTY);
+
+  const shouldColor = colorArg === "always" || (colorArg === "auto" && process.stdout.isTTY);
   const expressionFlagIndex = args.indexOf("-E");
-  const pattern = args[expressionFlagIndex + 1];
 
   if (expressionFlagIndex === -1) {
     console.error("Expected argument '-E'");
@@ -58,24 +72,6 @@ function showOnlyMatching(line, pattern, shouldColor = false) {
   }
 
   return lineMatched;
-}
-
-function getColorMode(args) {
-  const colorArg = args.find((arg) => arg.startsWith("--color="));
-
-  if (!colorArg) {
-    return "never";
-  }
-
-  const colorMode = colorArg.slice("--color=".length);
-  const supportedModes = ["always", "auto", "never"];
-
-  if (!supportedModes.includes(colorMode)) {
-    console.log("Expected --color to be 'always', 'auto', or 'never'");
-    process.exit(1);
-  }
-
-  return colorMode;
 }
 
 function highlightMatches(line, pattern) {
