@@ -1,5 +1,5 @@
 import { getMatches, getMatchesWithIndexes, matchPattern } from './matcher.js';
-import fs from 'node:fs';
+import readline from 'node:readline';
 
 function main() {
   const args = process.argv.slice(2);
@@ -8,18 +8,21 @@ function main() {
   const shouldColor = colorMode === "always" || (colorMode === "auto" && process.stdout.isTTY);
   const expressionFlagIndex = args.indexOf("-E");
   const pattern = args[expressionFlagIndex + 1];
-  const inputLine = fs.readFileSync(0, "utf-8").trim();
 
   if (expressionFlagIndex === -1) {
-    console.log("Expected argument '-E'");
-    process.exit(1);
+    console.error("Expected argument '-E'");
+    process.exitCode = 1;
+    return;
   }
 
-  const lines = inputLine.split(/\r?\n/);
-
   let hasMatch = false;
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: false
+  });
 
-  for (const line of lines) {
+  rl.on('line', (line) => {
     if (onlyMatching) {
       if (showOnlyMatching(line, pattern, shouldColor)) {
         hasMatch = true;
@@ -33,13 +36,11 @@ function main() {
 
       hasMatch = true;
     }
-  }
+  });
 
-  if (hasMatch) {
-    process.exit(0);
-  } else {
-    process.exit(1);
-  }
+  rl.on('close', () => {
+    process.exitCode = hasMatch ? 0 : 1;
+  });
 }
 
 function showOnlyMatching(line, pattern, shouldColor = false) {
