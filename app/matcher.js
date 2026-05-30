@@ -1,33 +1,88 @@
-function matchPattern(inputLine, pattern) {
-    const reg = new RegExp(pattern);
-    return reg.test(inputLine);
+function escapeRegExp(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function getMatches(inputLine, pattern) {
-    const reg = new RegExp(pattern, "g");
-    return inputLine.match(reg) ?? [];
+function transpileBRE(string) {
+    let result = '';
+    let i = 0;
+    while (i < string.length) {
+        if (string[i] === '\\' && i + 1 < string.length) {
+            const nextChar = string[i + 1];
+            if ('+?|(){}'.includes(nextChar)) {
+                result += nextChar;
+            } else {
+                result += '\\' + nextChar;
+            }
+            i += 2;
+        } else {
+            const char = string[i];
+            if ('+?|(){}'.includes(char)) {
+                result += '\\' + char;
+            } else {
+                result += char;
+            }
+            i++;
+        }
+    }
+    return result;
 }
 
-function getMatchesWithIndexes(inputLine, pattern) {
-    const reg = new RegExp(pattern, "g");
-    return Array.from(inputLine.matchAll(reg), (match) => ({
-        text: match[0],
-        index: match.index,
-    }));
+function getPatternRegex(pattern, mode = 'E', flags = "") {
+    let finalPattern = pattern;
+    if (mode === 'F') {
+        finalPattern = escapeRegExp(pattern);
+    } else if (mode === 'G') {
+        finalPattern = transpileBRE(pattern);
+    }
+    return new RegExp(finalPattern, flags);
 }
 
-function getFirstMatch(inputLine, pattern) {
-    const reg = new RegExp(pattern);
-    const match = reg.exec(inputLine);
+function matchPattern(inputLine, pattern, mode = 'E') {
+    try {
+        const reg = getPatternRegex(pattern, mode);
+        return reg.test(inputLine);
+    } catch {
+        return false;
+    }
+}
 
-    if (!match) {
+function getMatches(inputLine, pattern, mode = 'E') {
+    try {
+        const reg = getPatternRegex(pattern, mode, "g");
+        return inputLine.match(reg) ?? [];
+    } catch {
+        return [];
+    }
+}
+
+function getMatchesWithIndexes(inputLine, pattern, mode = 'E') {
+    try {
+        const reg = getPatternRegex(pattern, mode, "g");
+        return Array.from(inputLine.matchAll(reg), (match) => ({
+            text: match[0],
+            index: match.index,
+        }));
+    } catch {
+        return [];
+    }
+}
+
+function getFirstMatch(inputLine, pattern, mode = 'E') {
+    try {
+        const reg = getPatternRegex(pattern, mode);
+        const match = reg.exec(inputLine);
+
+        if (!match) {
+            return null;
+        }
+
+        return {
+            text: match[0],
+            index: match.index,
+        };
+    } catch {
         return null;
     }
-
-    return {
-        text: match[0],
-        index: match.index,
-    };
 }
 
 export { getFirstMatch, getMatches, getMatchesWithIndexes, matchPattern };

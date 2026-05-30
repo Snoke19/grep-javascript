@@ -7,24 +7,31 @@ function main() {
   const { values, positionals } = parseArgs({
     args: process.argv.slice(2),
     options: {
-      E: { type: 'string' },
+      E: { type: 'boolean' },
+      F: { type: 'boolean' },
+      G: { type: 'boolean' },
+      P: { type: 'boolean' },
       o: { type: 'boolean' },
       color: { type: 'string', default: 'never' }
     },
     allowPositionals: true
   })
 
-  const pattern = values.E;
   const onlyMatching = values.o;
   const colorArg = values.color;
 
-  const args = process.argv.slice(2);
-
   const shouldColor = colorArg === "always" || (colorArg === "auto" && process.stdout.isTTY);
-  const expressionFlagIndex = args.indexOf("-E");
 
-  if (expressionFlagIndex === -1) {
-    console.error("Expected argument '-E'");
+  let mode = 'G';
+  if (values.E) mode = 'E';
+  if (values.F) mode = 'F';
+  if (values.P) mode = 'P';
+  if (values.G) mode = 'G';
+
+  const pattern = positionals[0];
+
+  if (!pattern) {
+    console.error("Expected a pattern");
     process.exitCode = 1;
     return;
   }
@@ -38,12 +45,12 @@ function main() {
 
   rl.on('line', (line) => {
     if (onlyMatching) {
-      if (showOnlyMatching(line, pattern, shouldColor)) {
+      if (showOnlyMatching(line, pattern, mode, shouldColor)) {
         hasMatch = true;
       }
-    } else if (matchPattern(line, pattern)) {
+    } else if (matchPattern(line, pattern, mode)) {
       if (shouldColor) {
-        console.log(highlightMatches(line, pattern));
+        console.log(highlightMatches(line, pattern, mode));
       } else {
         console.log(line);
       }
@@ -57,15 +64,15 @@ function main() {
   });
 }
 
-function showOnlyMatching(line, pattern, shouldColor = false) {
-  const matches = getMatches(line, pattern);
+function showOnlyMatching(line, pattern, mode, shouldColor = false) {
+  const matches = getMatches(line, pattern, mode);
   let lineMatched = false;
 
   for (let match of matches) {
     lineMatched = true;
 
     if (shouldColor) {
-      match = highlightMatches(match, pattern);
+      match = highlightMatches(match, pattern, mode);
     }
 
     console.log(match);
@@ -74,8 +81,8 @@ function showOnlyMatching(line, pattern, shouldColor = false) {
   return lineMatched;
 }
 
-function highlightMatches(line, pattern) {
-  const matches = getMatchesWithIndexes(line, pattern);
+function highlightMatches(line, pattern, mode) {
+  const matches = getMatchesWithIndexes(line, pattern, mode);
 
   if (matches.length === 0) {
     return line;
