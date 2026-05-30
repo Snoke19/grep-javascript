@@ -1,88 +1,145 @@
-function escapeRegExp(string) {
-    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+class Matcher {
+    constructor(flagsOrOptions) {
+        this.pattern = typeof flagsOrOptions.getPattern === 'function'
+            ? flagsOrOptions.getPattern()
+            : (flagsOrOptions.pattern || '');
 
-function transpileBRE(string) {
-    let result = '';
-    let i = 0;
-    while (i < string.length) {
-        if (string[i] === '\\' && i + 1 < string.length) {
-            const nextChar = string[i + 1];
-            if ('+?|(){}'.includes(nextChar)) {
-                result += nextChar;
+        this.mode = typeof flagsOrOptions.getMode === 'function'
+            ? flagsOrOptions.getMode()
+            : (flagsOrOptions.mode || 'E');
+
+        this.shouldColor = typeof flagsOrOptions.getShouldColor === 'function'
+            ? flagsOrOptions.getShouldColor()
+            : (flagsOrOptions.shouldColor || false);
+
+        this.regex = this._buildRegex();
+    }
+
+    _buildRegex(global = false) {
+        const flags = global ? 'g' : '';
+        let finalPattern = this.pattern;
+
+        if (this.mode === 'F') {
+            finalPattern = this._escapeRegExp(this.pattern);
+        } else if (this.mode === 'G') {
+            finalPattern = this._transpileBRE(this.pattern);
+        }
+
+        return new RegExp(finalPattern, flags);
+    }
+
+    _escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    _transpileBRE(string) {
+        let result = '';
+        let i = 0;
+        while (i < string.length) {
+            if (string[i] === '\\' && i + 1 < string.length) {
+                const nextChar = string[i + 1];
+                if ('+?|(){}'.includes(nextChar)) {
+                    result += nextChar;
+                } else {
+                    result += '\\' + nextChar;
+                }
+                i += 2;
             } else {
-                result += '\\' + nextChar;
+                const char = string[i];
+                if ('+?|(){}'.includes(char)) {
+                    result += '\\' + char;
+                } else {
+                    result += char;
+                }
+                i++;
             }
-            i += 2;
-        } else {
-            const char = string[i];
-            if ('+?|(){}'.includes(char)) {
-                result += '\\' + char;
-            } else {
-                result += char;
-            }
-            i++;
+        }
+        return result;
+    }
+
+    match(inputLine) {
+        try {
+            return this.regex.test(inputLine);
+        } catch {
+            return false;
         }
     }
-    return result;
-}
 
-function getPatternRegex(pattern, mode = 'E', flags = "") {
-    let finalPattern = pattern;
-    if (mode === 'F') {
-        finalPattern = escapeRegExp(pattern);
-    } else if (mode === 'G') {
-        finalPattern = transpileBRE(pattern);
+    getMatches(inputLine) {
+        try {
+            const globalRegex = this._buildRegex(true);
+            return inputLine.match(globalRegex) ?? [];
+        } catch {
+            return [];
+        }
     }
-    return new RegExp(finalPattern, flags);
+
+    getMatchesWithIndexes(inputLine) {
+        try {
+            const globalRegex = this._buildRegex(true);
+            return Array.from(inputLine.matchAll(globalRegex), (match) => ({
+                text: match[0],
+                index: match.index,
+            }));
+        } catch {
+            return [];
+        }
+    }
+
+    getFirstMatch(inputLine) {
+        try {
+            const match = this.regex.exec(inputLine);
+            if (!match) return null;
+            return {
+                text: match[0],
+                index: match.index,
+            };
+        } catch {
+            return null;
+        }
+    }
+
+    highlight(line) {
+        const matches = this.getMatchesWithIndexes(line);
+
+        if (matches.length === 0) {
+            return line;
+        }
+
+        let highlightedLine = "";
+        let currentIndex = 0;
+
+        for (const match of matches) {
+            const matchStart = match.index;
+            const matchEnd = matchStart + match.text.length;
+
+            highlightedLine += line.slice(currentIndex, matchStart);
+            highlightedLine += `\x1b[01;31m${match.text}\x1b[m`;
+            currentIndex = matchEnd;
+        }
+
+        return highlightedLine + line.slice(currentIndex);
+    }
 }
 
 function matchPattern(inputLine, pattern, mode = 'E') {
-    try {
-        const reg = getPatternRegex(pattern, mode);
-        return reg.test(inputLine);
-    } catch {
-        return false;
-    }
+    const matcher = new Matcher({ pattern, mode });
+    return matcher.match(inputLine);
 }
 
 function getMatches(inputLine, pattern, mode = 'E') {
-    try {
-        const reg = getPatternRegex(pattern, mode, "g");
-        return inputLine.match(reg) ?? [];
-    } catch {
-        return [];
-    }
+    const matcher = new Matcher({ pattern, mode });
+    return matcher.getMatches(inputLine);
 }
 
 function getMatchesWithIndexes(inputLine, pattern, mode = 'E') {
-    try {
-        const reg = getPatternRegex(pattern, mode, "g");
-        return Array.from(inputLine.matchAll(reg), (match) => ({
-            text: match[0],
-            index: match.index,
-        }));
-    } catch {
-        return [];
-    }
+    const matcher = new Matcher({ pattern, mode });
+    return matcher.getMatchesWithIndexes(inputLine);
 }
 
 function getFirstMatch(inputLine, pattern, mode = 'E') {
-    try {
-        const reg = getPatternRegex(pattern, mode);
-        const match = reg.exec(inputLine);
-
-        if (!match) {
-            return null;
-        }
-
-        return {
-            text: match[0],
-            index: match.index,
-        };
-    } catch {
-        return null;
-    }
+    const matcher = new Matcher({ pattern, mode });
+    return matcher.getFirstMatch(inputLine);
 }
 
-export { getFirstMatch, getMatches, getMatchesWithIndexes, matchPattern };
+export { Matcher, getFirstMatch, getMatches, getMatchesWithIndexes, matchPattern };
