@@ -6,6 +6,18 @@ class Flags {
 		this.color = values.color || 'never';
 		this.pattern = pattern;
 		this.shouldColor = this.color === "always" || (this.color === "auto" && process.stdout.isTTY);
+
+		this.patterns = this._collectPatterns(values, pattern);
+	}
+
+	_collectPatterns(values, pattern) {
+		const eFlagPatterns = Array.isArray(values.e) ? values.e : (values.e ? [values.e] : []);
+        const combined = [...eFlagPatterns];
+
+		if (pattern) {
+			combined.push(pattern);
+		}
+		return combined;
 	}
 
 	_determineMode(values) {
@@ -20,7 +32,7 @@ class Flags {
 	getOnlyMatching() { return this.onlyMatching; }
 	getCount() { return this.count; }
 	getShouldColor() { return this.shouldColor; }
-	getPattern() { return this.pattern; }
+	getPatterns() { return this.patterns; }
 }
 
 export { Flags };

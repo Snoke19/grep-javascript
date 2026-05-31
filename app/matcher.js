@@ -1,8 +1,8 @@
 class Matcher {
     constructor(flagsOrOptions) {
-        this.pattern = typeof flagsOrOptions.getPattern === 'function'
-            ? flagsOrOptions.getPattern()
-            : (flagsOrOptions.pattern || '');
+        this.patterns = typeof flagsOrOptions.getPatterns === 'function'
+            ? flagsOrOptions.getPatterns()
+            : (Array.isArray(flagsOrOptions.patterns) ? flagsOrOptions.patterns : [flagsOrOptions.pattern || '']);
 
         this.mode = typeof flagsOrOptions.getMode === 'function'
             ? flagsOrOptions.getMode()
@@ -17,13 +17,17 @@ class Matcher {
 
     _buildRegex(global = false) {
         const flags = global ? 'g' : '';
-        let finalPattern = this.pattern;
 
-        if (this.mode === 'F') {
-            finalPattern = this._escapeRegExp(this.pattern);
-        } else if (this.mode === 'G') {
-            finalPattern = this._transpileBRE(this.pattern);
-        }
+        const processedPatterns = this.patterns.map(pat => {
+            if (this.mode === 'F') {
+                return this._escapeRegExp(pat);
+            } else if (this.mode === 'G') {
+                return this._transpileBRE(pat);
+            }
+            return pat;
+        });
+
+        const finalPattern = `(?:${processedPatterns.join('|')})`;
 
         return new RegExp(finalPattern, flags);
     }

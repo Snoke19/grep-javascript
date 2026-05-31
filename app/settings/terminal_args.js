@@ -9,6 +9,8 @@ export class TerminalArgs {
                 F: { type: 'boolean' },
                 G: { type: 'boolean' },
                 P: { type: 'boolean' },
+
+                e: { type: 'string', multiple: true },
                 o: { type: 'boolean' },
                 c: { type: 'boolean' },
                 color: { type: 'string', default: 'never' }

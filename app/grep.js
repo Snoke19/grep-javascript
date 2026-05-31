@@ -10,14 +10,14 @@ function main() {
   const positionals = terminalArgs.getPositionals();
 
   const pattern = positionals[0];
+  const flags = new Flags(values, pattern);
 
-  if (!pattern) {
+  if (flags.getPatterns().length === 0) {
     console.error("Expected a pattern");
     process.exitCode = 1;
     return;
   }
 
-  const flags = new Flags(values, pattern);
   const matcher = new Matcher(flags);
   const strategy = OutputStrategyFactory.getStrategy(flags);
 
