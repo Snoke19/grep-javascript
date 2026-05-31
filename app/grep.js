@@ -3,14 +3,16 @@ import readline from 'node:readline';
 import { Flags } from './settings/flags.js';
 import { TerminalArgs } from './settings/terminal_args.js';
 import { OutputStrategyFactory } from './strategies/output_strategy.js';
+import path from 'node:path';
+import { createReadStream, existsSync } from 'node:fs';
 
 function main() {
   const terminalArgs = new TerminalArgs();
   const values = terminalArgs.getValues();
   const positionals = terminalArgs.getPositionals();
 
-  const pattern = positionals[0];
-  const flags = new Flags(values, pattern);
+  const file = positionals[0];
+  const flags = new Flags(values);
 
   if (flags.getPatterns().length === 0) {
     console.error("Expected a pattern");
@@ -23,8 +25,20 @@ function main() {
 
   let hasMatch = false;
 
+  let inputStream = process.stdin;
+
+
+  if (flags.getFile()) {
+    const absolutePath = path.resolve(process.cwd(), flags.getFile()[0]);
+    if (!existsSync(absolutePath)) {
+      console.error(`grep: ${file}: No such file or directory`);
+      process.exit(2);
+    }
+    inputStream = createReadStream(absolutePath, 'utf-8');
+  }
+
   const rl = readline.createInterface({
-    input: process.stdin,
+    input: inputStream,
     output: process.stdout,
     terminal: false
   });

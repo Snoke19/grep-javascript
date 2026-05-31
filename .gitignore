@@ -1,2 +1,9 @@
 # Dependency directories
 node_modules/
+
+# Log files and temporary runtime data
+.idea/dataSources/
+.idea/shelf/
+.idea/workspace.xml
+.idea/vcs.xml
+.idea/

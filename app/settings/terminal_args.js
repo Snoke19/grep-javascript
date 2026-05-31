@@ -13,7 +13,8 @@ export class TerminalArgs {
                 e: { type: 'string', multiple: true },
                 o: { type: 'boolean' },
                 c: { type: 'boolean' },
-                color: { type: 'string', default: 'never' }
+                color: { type: 'string', default: 'never' },
+                f: { type: 'string', short: 'f', multiple: true },
             },
             allowPositionals: true
         });
