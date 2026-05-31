@@ -56,26 +56,13 @@ class OnlyMatchingStrategy extends OutputStrategy {
   }
 }
 
-class OnlyMatchingCountStrategy extends OutputStrategy {
-  processLine(line, matcher, isMatch) {
-    if (!isMatch) return;
-
-    const matches = matcher.getMatches(line);
-    if (matches.length > 0) {
-      console.log(matches.length);
-    }
-  }
-}
-
 class OutputStrategyFactory {
   static getStrategy(flags) {
     const isCount = flags.getCount();
     const isOnlyMatching = flags.getOnlyMatching();
 
-    if (isCount && isOnlyMatching) {
-      return new OnlyMatchingCountStrategy(flags);
-    }
-
+    // Per GNU grep spec: -c always takes priority — it suppresses normal
+    // output and prints a count of matching lines, even when combined with -o.
     if (isCount) {
       return new CountStrategy(flags);
     }

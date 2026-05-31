@@ -2,7 +2,7 @@ class Matcher {
     constructor(flagsOrOptions) {
         this.patterns = typeof flagsOrOptions.getPatterns === 'function'
             ? flagsOrOptions.getPatterns()
-            : (Array.isArray(flagsOrOptions.patterns) ? flagsOrOptions.patterns : [flagsOrOptions.pattern || '']);
+            : (Array.isArray(flagsOrOptions.pattern) ? flagsOrOptions.pattern : [flagsOrOptions.pattern || '']);
 
         this.mode = typeof flagsOrOptions.getMode === 'function'
             ? flagsOrOptions.getMode()
