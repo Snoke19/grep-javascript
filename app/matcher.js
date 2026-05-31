@@ -1,4 +1,6 @@
 class Matcher {
+    static MAX_PATTERN_LENGTH = 10_000;
+
     constructor(flagsOrOptions) {
         this.patterns = typeof flagsOrOptions.getPatterns === 'function'
             ? flagsOrOptions.getPatterns()
@@ -16,6 +18,7 @@ class Matcher {
     }
 
     _buildRegex(global = false) {
+        this._validatePatterns();
         const flags = global ? 'g' : '';
 
         const processedPatterns = this.patterns.map(pat => {
@@ -30,6 +33,18 @@ class Matcher {
         const finalPattern = `(?:${processedPatterns.join('|')})`;
 
         return new RegExp(finalPattern, flags);
+    }
+
+    _validatePatterns() {
+        for (const pattern of this.patterns) {
+            if (typeof pattern !== 'string') {
+                throw new Error('pattern must be a string');
+            }
+
+            if (pattern.length > Matcher.MAX_PATTERN_LENGTH) {
+                throw new Error(`pattern is too long; max is ${Matcher.MAX_PATTERN_LENGTH} characters`);
+            }
+        }
     }
 
     _escapeRegExp(string) {
@@ -72,7 +87,7 @@ class Matcher {
     getMatches(inputLine) {
         try {
             const globalRegex = this._buildRegex(true);
-            return inputLine.match(globalRegex) ?? [];
+            return this._collectMatches(inputLine, globalRegex).map(match => match.text);
         } catch {
             return [];
         }
@@ -81,13 +96,28 @@ class Matcher {
     getMatchesWithIndexes(inputLine) {
         try {
             const globalRegex = this._buildRegex(true);
-            return Array.from(inputLine.matchAll(globalRegex), (match) => ({
-                text: match[0],
-                index: match.index,
-            }));
+            return this._collectMatches(inputLine, globalRegex);
         } catch {
             return [];
         }
+    }
+
+    _collectMatches(inputLine, globalRegex) {
+        const matches = [];
+        let match;
+
+        while ((match = globalRegex.exec(inputLine)) !== null) {
+            matches.push({
+                text: match[0],
+                index: match.index,
+            });
+
+            if (match[0].length === 0) {
+                globalRegex.lastIndex++;
+            }
+        }
+
+        return matches;
     }
 
     getFirstMatch(inputLine) {
@@ -127,23 +157,23 @@ class Matcher {
 }
 
 function matchPattern(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({ pattern, mode });
+    const matcher = new Matcher({pattern, mode});
     return matcher.match(inputLine);
 }
 
 function getMatches(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({ pattern, mode });
+    const matcher = new Matcher({pattern, mode});
     return matcher.getMatches(inputLine);
 }
 
 function getMatchesWithIndexes(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({ pattern, mode });
+    const matcher = new Matcher({pattern, mode});
     return matcher.getMatchesWithIndexes(inputLine);
 }
 
 function getFirstMatch(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({ pattern, mode });
+    const matcher = new Matcher({pattern, mode});
     return matcher.getFirstMatch(inputLine);
 }
 
-export { Matcher, getFirstMatch, getMatches, getMatchesWithIndexes, matchPattern };
+export {Matcher, getFirstMatch, getMatches, getMatchesWithIndexes, matchPattern};
