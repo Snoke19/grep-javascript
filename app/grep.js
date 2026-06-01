@@ -1,15 +1,24 @@
 import {Matcher} from './matcher.js';
 import readline from 'node:readline';
 import {Flags} from './settings/flags.js';
-import {TerminalArgs} from './settings/terminal_args.js';
+import {TerminalArgs} from './settings/terminalArgs.js';
 import {OutputStrategyFactory} from './strategies/output_strategy.js';
 import {readStreamFile} from './readStreamFile.js';
 import {handleStreamError} from "./handleStreamError.js";
 
-function main() {
+async function main() {
     const terminalArgs = new TerminalArgs();
     const values = terminalArgs.getValues();
-    const flags = new Flags(values);
+    const positionals = terminalArgs.getPositionals();
+
+    let flags;
+    try {
+        flags = new Flags(values);
+    } catch (error) {
+        console.error(`grep: ${error.message}`);
+        process.exitCode = 2;
+        return;
+    }
 
     if (flags.getPatterns().length === 0) {
         console.error("Expected a pattern");
@@ -27,42 +36,64 @@ function main() {
     }
 
     const strategy = OutputStrategyFactory.getStrategy(flags);
-
-    const inputStream = readStreamFile(flags.getFile());
-    if (!inputStream) return;
-
-    let streamFailed = false;
     let hasMatch = false;
+    let hadError = false;
+    const files = positionals.length ? positionals : [null];
+    const showFileName = files.length > 1;
 
-    inputStream.on("error", (error) => {
-        handleStreamError(
-            error,
-            flags.getFile()?.[0],
-            () => {
-                streamFailed = true;
-                rl.close();
-            }
-        );
-    });
+    for (const fileName of files) {
+        const inputStream = readStreamFile(fileName);
 
-    const rl = readline.createInterface({
-        input: inputStream,
-        terminal: false,
-    });
+        if (!inputStream) {
+            hadError = true;
+            continue;
+        }
 
-    rl.on('line', (line) => {
-        const isMatch = matcher.match(line);
+        const result = await processInput(inputStream, matcher, strategy, {
+            fileName,
+            showFileName,
+        });
 
-        if (isMatch) hasMatch = true;
+        hasMatch ||= result.hasMatch;
+        hadError ||= result.hadError;
+    }
 
-        strategy.processLine(line, matcher, isMatch);
-    });
-
-    rl.on('close', () => {
-        if (streamFailed) return;
-
+    if (!hadError) {
         strategy.onClose();
         process.exitCode = hasMatch ? 0 : 1;
+    } else {
+        process.exitCode = 2;
+    }
+}
+
+function processInput(inputStream, matcher, strategy, context) {
+    return new Promise((resolve) => {
+        let hasMatch = false;
+        let hadError = false;
+
+        const rl = readline.createInterface({
+            input: inputStream,
+            terminal: false,
+        });
+
+        inputStream.on("error", (error) => {
+            handleStreamError(error, context.fileName, () => {
+                hadError = true;
+                rl.close();
+            });
+        });
+
+        rl.on('line', (line) => {
+            const isMatch = matcher.match(line);
+
+            if (isMatch) hasMatch = true;
+
+            strategy.processLine(line, matcher, isMatch, context);
+        });
+
+        rl.on('close', () => {
+            resolve({hasMatch, hadError});
+        });
     });
 }
 

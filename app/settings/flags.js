@@ -1,4 +1,5 @@
 import * as process from "node:process";
+import {readFileSync} from "node:fs";
 
 class Flags {
 
@@ -9,7 +10,7 @@ class Flags {
     #count;
     #color;
     #shouldColor;
-    #file;
+    #patternFiles;
     #patterns;
 
     constructor(values) {
@@ -20,14 +21,31 @@ class Flags {
         this.#count = this.#values.c || false;
         this.#color = this.#values.color || 'never';
         this.#shouldColor = this.#color === "always" || (this.#color === "auto" && process.stdout.isTTY);
-        this.#file = this.#values.f;
+        this.#patternFiles = this.#values.f;
 
-        this.#patterns = this.#_collectEPatterns();
+        this.#patterns = this.#_collectPatterns();
     }
 
-    #_collectEPatterns() {
+    #_collectPatterns() {
         const eFlagPatterns = Array.isArray(this.#values.e) ? this.#values.e : (this.#values.e ? [this.#values.e] : []);
-        return [...eFlagPatterns];
+        const fFlagPatterns = this.#_collectPatternFilePatterns();
+
+        return [...eFlagPatterns, ...fFlagPatterns];
+    }
+
+    #_collectPatternFilePatterns() {
+        const patternFiles = Array.isArray(this.#patternFiles)
+            ? this.#patternFiles
+            : (this.#patternFiles ? [this.#patternFiles] : []);
+
+        return patternFiles.flatMap((patternFile) => {
+            try {
+                return readFileSync(patternFile, "utf8").split(/\r?\n/).filter((pattern) => pattern.length > 0);
+            } catch (error) {
+                const message = error.code === "ENOENT" ? "No such file or directory" : error.message;
+                throw new Error(`${patternFile}: ${message}`);
+            }
+        });
     }
 
     #_determineMode() {
@@ -58,8 +76,8 @@ class Flags {
         return this.#patterns;
     }
 
-    getFile() {
-        return this.#file;
+    getPatternFiles() {
+        return this.#patternFiles;
     }
 }
 

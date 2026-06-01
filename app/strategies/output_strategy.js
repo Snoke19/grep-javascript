@@ -3,6 +3,10 @@ class OutputStrategy {
         this.flags = flags;
     }
 
+    formatOutput(text, context = {}) {
+        return context.showFileName ? `${context.fileName}:${text.trim()}` : text;
+    }
+
     processLine(line, matcher, isMatch) {
         throw new Error("Method 'processLine()' must be implemented.");
     }
@@ -13,13 +17,13 @@ class OutputStrategy {
 }
 
 class DefaultStrategy extends OutputStrategy {
-    processLine(line, matcher, isMatch) {
+    processLine(line, matcher, isMatch, context = {}) {
         if (!isMatch) return;
 
         if (this.flags.getShouldColor()) {
-            console.log(matcher.highlight(line));
+            console.log(this.formatOutput(matcher.highlight(line), context));
         } else {
-            console.log(line);
+            console.log(this.formatOutput(line, context));
         }
     }
 }
@@ -42,15 +46,15 @@ class CountStrategy extends OutputStrategy {
 }
 
 class OnlyMatchingStrategy extends OutputStrategy {
-    processLine(line, matcher, isMatch) {
+    processLine(line, matcher, isMatch, context = {}) {
         if (!isMatch) return;
 
         const matches = matcher.getMatches(line);
         for (const match of matches) {
             if (this.flags.getShouldColor()) {
-                console.log(matcher.highlight(match));
+                console.log(this.formatOutput(matcher.highlight(match), context));
             } else {
-                console.log(match);
+                console.log(this.formatOutput(match, context));
             }
         }
     }
@@ -61,8 +65,6 @@ class OutputStrategyFactory {
         const isCount = flags.getCount();
         const isOnlyMatching = flags.getOnlyMatching();
 
-        // Per GNU grep spec: -c always takes priority — it suppresses normal
-        // output and prints a count of matching lines, even when combined with -o.
         if (isCount) {
             return new CountStrategy(flags);
         }

@@ -1,4 +1,7 @@
 import * as process from 'node:process';
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {Flags} from '../settings/flags.js';
 
 describe('Flags', () => {
@@ -66,6 +69,41 @@ describe('Flags', () => {
             sourcePatterns.push('third');
 
             expect(flags.getPatterns()).toEqual(['first', 'second']);
+        });
+
+        test('reads patterns from a -f pattern file', () => {
+            const tempDir = mkdtempSync(join(tmpdir(), 'grep-flags-'));
+            const patternFile = join(tempDir, 'patterns.txt');
+
+            try {
+                writeFileSync(patternFile, 'first\nsecond\n', 'utf8');
+
+                const flags = new Flags({f: [patternFile]});
+
+                expect(flags.getPatterns()).toEqual(['first', 'second']);
+            } finally {
+                rmSync(tempDir, {recursive: true, force: true});
+            }
+        });
+
+        test('combines -e patterns and -f pattern file patterns in order', () => {
+            const tempDir = mkdtempSync(join(tmpdir(), 'grep-flags-'));
+            const patternFile = join(tempDir, 'patterns.txt');
+
+            try {
+                writeFileSync(patternFile, 'from-file\n', 'utf8');
+
+                const flags = new Flags({e: ['from-e'], f: [patternFile]});
+
+                expect(flags.getPatterns()).toEqual(['from-e', 'from-file']);
+            } finally {
+                rmSync(tempDir, {recursive: true, force: true});
+            }
+        });
+
+        test('throws a grep-style error when a -f pattern file cannot be read', () => {
+            expect(() => new Flags({f: ['missing-patterns.txt']}))
+                .toThrow('missing-patterns.txt: No such file or directory');
         });
     });
 
@@ -146,18 +184,30 @@ describe('Flags', () => {
         });
     });
 
-    describe('file input', () => {
+    describe('pattern file input', () => {
         test('returns undefined when -f is absent', () => {
             const flags = new Flags({});
 
-            expect(flags.getFile()).toBeUndefined();
+            expect(flags.getPatternFiles()).toBeUndefined();
         });
 
-        test('returns the provided file list when -f is present', () => {
-            const files = ['input.txt', 'other.txt'];
-            const flags = new Flags({f: files});
+        test('returns the provided pattern file list when -f is present', () => {
+            const tempDir = mkdtempSync(join(tmpdir(), 'grep-flags-'));
+            const patternFiles = [
+                join(tempDir, 'patterns.txt'),
+                join(tempDir, 'other-patterns.txt'),
+            ];
 
-            expect(flags.getFile()).toBe(files);
+            try {
+                writeFileSync(patternFiles[0], 'first\n', 'utf8');
+                writeFileSync(patternFiles[1], 'second\n', 'utf8');
+
+                const flags = new Flags({f: patternFiles});
+
+                expect(flags.getPatternFiles()).toBe(patternFiles);
+            } finally {
+                rmSync(tempDir, {recursive: true, force: true});
+            }
         });
     });
 });

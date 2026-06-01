@@ -1,21 +1,21 @@
 import path from "node:path";
 import {createReadStream, statSync} from "node:fs";
 
-function readStreamFile(file) {
+function readStreamFile(fileName) {
 
-    if (file && file.length > 0) {
-        const absolutePath = path.resolve(process.cwd(), file[0]);
+    if (fileName) {
+        const absolutePath = path.resolve(process.cwd(), fileName);
 
         try {
             const stats = statSync(absolutePath);
             if (!stats.isFile()) {
-                console.error(`grep: ${file[0]}: Is not a file`);
+                console.error(`grep: ${fileName}: Is not a file`);
                 process.exitCode = 2;
                 return;
             }
         } catch (error) {
             const message = error.code === 'ENOENT' ? 'No such file or directory' : error.message;
-            console.error(`grep: ${file[0]}: ${message}`);
+            console.error(`grep: ${fileName}: ${message}`);
             process.exitCode = 2;
             return null;
         }
