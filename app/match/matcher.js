@@ -1,4 +1,4 @@
-class Matcher {
+export class Matcher {
     static MAX_PATTERN_LENGTH = 10_000;
 
     constructor(flagsOrOptions) {
@@ -63,6 +63,9 @@ class Matcher {
                     result += '\\' + nextChar;
                 }
                 i += 2;
+            } else if (string[i] === '\\' && i + 1 === string.length) {
+                result += '\\\\';
+                i++;
             } else {
                 const char = string[i];
                 if ('+?|(){}'.includes(char)) {
@@ -134,6 +137,10 @@ class Matcher {
     }
 
     highlight(line) {
+        if (!this.shouldColor) {
+            return line;
+        }
+
         const matches = this.getMatchesWithIndexes(line);
 
         if (matches.length === 0) {
@@ -155,25 +162,3 @@ class Matcher {
         return highlightedLine + line.slice(currentIndex);
     }
 }
-
-function matchPattern(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({pattern, mode});
-    return matcher.match(inputLine);
-}
-
-function getMatches(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({pattern, mode});
-    return matcher.getMatches(inputLine);
-}
-
-function getMatchesWithIndexes(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({pattern, mode});
-    return matcher.getMatchesWithIndexes(inputLine);
-}
-
-function getFirstMatch(inputLine, pattern, mode = 'E') {
-    const matcher = new Matcher({pattern, mode});
-    return matcher.getFirstMatch(inputLine);
-}
-
-export {Matcher, getFirstMatch, getMatches, getMatchesWithIndexes, matchPattern};

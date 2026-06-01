@@ -15,7 +15,7 @@ const opts = program
     .option('-f, --file <file>', 'read patterns from file (can be used multiple times)', collect, [])
     .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
-    .option('--color <when>', 'use markers to highlight matching strings', 'never')
+    .option('--color <when>', 'use markers to highlight matching strings', 'auto')
     .argument('[pattern]', 'pattern to search for when -e or -f is not used')
     .argument('[files...]', 'files to search')
     .parse()
