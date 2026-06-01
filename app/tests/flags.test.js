@@ -88,7 +88,7 @@ describe('Flags', () => {
         });
     });
 
-    describe('output options', () => {
+    describe('Show only matched lines', () => {
         test('only matching output is disabled by default', () => {
             const flags = new Flags({});
 
@@ -100,6 +100,9 @@ describe('Flags', () => {
 
             expect(flags.getOnlyMatching()).toBe(true);
         });
+    });
+
+    describe('Show count matched lines', () => {
 
         test('count output is disabled by default', () => {
             const flags = new Flags({});
@@ -112,7 +115,9 @@ describe('Flags', () => {
 
             expect(flags.getCount()).toBe(true);
         });
+    });
 
+    describe('Show colored matched lines', () => {
         test('color output is disabled by default', () => {
             const flags = new Flags({});
 

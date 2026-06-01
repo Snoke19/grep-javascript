@@ -1,5 +1,4 @@
 import {readFileSync} from "node:fs";
-import * as Path from "node:path";
 
 class Flags {
 
@@ -18,7 +17,7 @@ class Flags {
                     onlyMatching,
                     count,
                     shouldColor,
-                    args = []
+                    files = []
                 }) {
 
         this.#mode = mode;
@@ -26,7 +25,7 @@ class Flags {
         this.#count = count ?? false;
         this.#shouldColor = shouldColor ?? false;
         this.#patternFiles = patternFiles;
-        this.#files = args;
+        this.#files = files;
 
         this.#patterns = this.#collectPatterns(patterns, patternFiles);
     }

@@ -7,8 +7,6 @@ import {handleStreamError} from "./streaming/handleStreamError.js";
 
 export async function main(options) {
 
-    console.log(options);
-
     let flags;
     try {
         flags = new Flags(options);

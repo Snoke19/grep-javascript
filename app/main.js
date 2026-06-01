@@ -16,18 +16,21 @@ const opts = program
     .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
     .option('--color <when>', 'use markers to highlight matching strings', 'never')
+    .argument('[pattern]', 'pattern to search for when -e or -f is not used')
     .argument('[files...]', 'files to search')
     .parse()
     .opts();
 
+const {patterns, files} = resolvePatternsAndFiles(opts, program.args);
+
 main({
     mode: determineMode(opts),
-    patterns: opts.regexp,
+    patterns,
     patternFiles: opts.file,
     onlyMatching: opts.onlyMatching,
     count: opts.count,
     shouldColor: shouldColor(opts.color),
-    args: program.args,
+    files,
 });
 
 function collect(value, previous) {
@@ -43,4 +46,22 @@ function determineMode(opts) {
 
 function shouldColor(color) {
     return color === 'always' || (color === 'auto' && process.stdout.isTTY);
+}
+
+function resolvePatternsAndFiles(opts, args) {
+    const hasExplicitPatterns = opts.regexp.length > 0 || opts.file.length > 0;
+
+    if (hasExplicitPatterns) {
+        return {
+            patterns: opts.regexp,
+            files: args,
+        };
+    }
+
+    const [pattern, ...files] = args;
+
+    return {
+        patterns: pattern ? [pattern] : [],
+        files,
+    };
 }
