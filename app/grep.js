@@ -1,19 +1,17 @@
-import {Matcher} from './matcher.js';
+import {Matcher} from './match/matcher.js';
 import readline from 'node:readline';
 import {Flags} from './settings/flags.js';
-import {TerminalArgs} from './settings/terminalArgs.js';
 import {OutputStrategyFactory} from './strategies/output_strategy.js';
-import {readStreamFile} from './readStreamFile.js';
-import {handleStreamError} from "./handleStreamError.js";
+import {readStreamFile} from './streaming/readStreamFile.js';
+import {handleStreamError} from "./streaming/handleStreamError.js";
 
-async function main() {
-    const terminalArgs = new TerminalArgs();
-    const values = terminalArgs.getValues();
-    const positionals = terminalArgs.getPositionals();
+export async function main(options) {
+
+    console.log(options);
 
     let flags;
     try {
-        flags = new Flags(values);
+        flags = new Flags(options);
     } catch (error) {
         console.error(`grep: ${error.message}`);
         process.exitCode = 2;
@@ -38,7 +36,7 @@ async function main() {
     const strategy = OutputStrategyFactory.getStrategy(flags);
     let hasMatch = false;
     let hadError = false;
-    const files = positionals.length ? positionals : [null];
+    const files = flags.getFiles().length ? flags.getFiles() : [null];
     const showFileName = files.length > 1;
 
     for (const fileName of files) {
@@ -96,5 +94,3 @@ function processInput(inputStream, matcher, strategy, context) {
         });
     });
 }
-
-main();

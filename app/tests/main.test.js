@@ -1,4 +1,4 @@
-import {matchPattern} from '../matcher.js';
+import {matchPattern} from '../match/matcher.js';
 
 describe('matchPattern', () => {
     test('single character pattern - match', () => {

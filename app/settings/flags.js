@@ -1,59 +1,53 @@
-import * as process from "node:process";
 import {readFileSync} from "node:fs";
 
 class Flags {
 
-    #values;
-
     #mode;
     #onlyMatching;
     #count;
-    #color;
     #shouldColor;
-    #patternFiles;
     #patterns;
+    #patternFiles;
+    #files;
 
-    constructor(values) {
-        this.#values = values;
+    constructor({
+                    mode,
+                    patterns = [],
+                    patternFiles = [],
+                    onlyMatching,
+                    count,
+                    shouldColor,
+                    files = []
+                }) {
 
-        this.#mode = this.#_determineMode();
-        this.#onlyMatching = this.#values.o || false;
-        this.#count = this.#values.c || false;
-        this.#color = this.#values.color || 'never';
-        this.#shouldColor = this.#color === "always" || (this.#color === "auto" && process.stdout.isTTY);
-        this.#patternFiles = this.#values.f;
+        this.#mode = mode;
+        this.#onlyMatching = onlyMatching ?? false;
+        this.#count = count ?? false;
+        this.#shouldColor = shouldColor ?? false;
+        this.#patternFiles = patternFiles;
+        this.#files = files;
 
-        this.#patterns = this.#_collectPatterns();
+        this.#patterns = this.#collectPatterns(patterns, patternFiles);
     }
 
-    #_collectPatterns() {
-        const eFlagPatterns = Array.isArray(this.#values.e) ? this.#values.e : (this.#values.e ? [this.#values.e] : []);
-        const fFlagPatterns = this.#_collectPatternFilePatterns();
+    #collectPatterns(inlinePatterns, patternFilePaths) {
 
-        return [...eFlagPatterns, ...fFlagPatterns];
-    }
+        console.log(inlinePatterns);
+        console.log(patternFilePaths);
 
-    #_collectPatternFilePatterns() {
-        const patternFiles = Array.isArray(this.#patternFiles)
-            ? this.#patternFiles
-            : (this.#patternFiles ? [this.#patternFiles] : []);
-
-        return patternFiles.flatMap((patternFile) => {
+        const filePatterns = patternFilePaths.flatMap(file => {
             try {
-                return readFileSync(patternFile, "utf8").split(/\r?\n/).filter((pattern) => pattern.length > 0);
+                const content = readFileSync(file, "utf8");
+                return content.split(/\r?\n/).map(p => p.trim()).filter(p => p.length > 0);
             } catch (error) {
-                const message = error.code === "ENOENT" ? "No such file or directory" : error.message;
-                throw new Error(`${patternFile}: ${message}`);
+                const message = error.code === "ENOENT"
+                    ? "No such file or directory"
+                    : error.message;
+                throw new Error(`${file}: ${message}`);
             }
         });
-    }
 
-    #_determineMode() {
-        if (this.#values.E) return 'E';
-        if (this.#values.F) return 'F';
-        if (this.#values.P) return 'P';
-        if (this.#values.G) return 'G';
-        return 'G'; // default
+        return [...inlinePatterns, ...filePatterns];
     }
 
     getMode() {
@@ -78,6 +72,10 @@ class Flags {
 
     getPatternFiles() {
         return this.#patternFiles;
+    }
+
+    getFiles() {
+        return this.#files;
     }
 }
 

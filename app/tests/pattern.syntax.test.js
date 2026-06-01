@@ -1,4 +1,4 @@
-import {getMatchesWithIndexes, Matcher, matchPattern} from '../matcher.js';
+import {getMatchesWithIndexes, Matcher, matchPattern} from '../match/matcher.js';
 
 describe('Pattern Syntax Modes', () => {
     test('-F Fixed Strings: literal match', () => {

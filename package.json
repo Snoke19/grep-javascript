@@ -15,5 +15,8 @@
     "license": "MIT",
     "devDependencies": {
         "jest": "^30.4.2"
+    },
+    "dependencies": {
+        "commander": "^15.0.0"
     }
 }
