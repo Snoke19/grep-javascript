@@ -27,7 +27,7 @@ main({
     onlyMatching: opts.onlyMatching,
     count: opts.count,
     shouldColor: shouldColor(opts.color),
-    files: program.args,
+    args: program.args,
 });
 
 function collect(value, previous) {

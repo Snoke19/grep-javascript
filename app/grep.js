@@ -13,7 +13,7 @@ export async function main(options) {
     try {
         flags = new Flags(options);
     } catch (error) {
-        console.error(`grep: ${error.message}`);
+        console.error(`${error.message}`);
         process.exitCode = 2;
         return;
     }

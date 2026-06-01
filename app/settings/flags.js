@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import * as Path from "node:path";
 
 class Flags {
 
@@ -17,7 +18,7 @@ class Flags {
                     onlyMatching,
                     count,
                     shouldColor,
-                    files = []
+                    args = []
                 }) {
 
         this.#mode = mode;
@@ -25,26 +26,34 @@ class Flags {
         this.#count = count ?? false;
         this.#shouldColor = shouldColor ?? false;
         this.#patternFiles = patternFiles;
-        this.#files = files;
+        this.#files = args;
 
         this.#patterns = this.#collectPatterns(patterns, patternFiles);
     }
 
     #collectPatterns(inlinePatterns, patternFilePaths) {
-
-        console.log(inlinePatterns);
-        console.log(patternFilePaths);
-
         const filePatterns = patternFilePaths.flatMap(file => {
+            let buffer;
             try {
-                const content = readFileSync(file, "utf8");
-                return content.split(/\r?\n/).map(p => p.trim()).filter(p => p.length > 0);
+                buffer = readFileSync(file, {encoding: "utf8"});
             } catch (error) {
                 const message = error.code === "ENOENT"
-                    ? "No such file or directory"
-                    : error.message;
-                throw new Error(`${file}: ${message}`);
+                    ? `grep: ${file}: No such file or directory`
+                    : `grep: ${file}: ${error.message}`;
+                throw new Error(message);
             }
+
+            const isBinary = buffer.substring(0, 512).includes(0);
+
+            const content = buffer.toString();
+
+            if (isBinary) {
+                throw new Error(`grep: ${file}: binary file matches`);
+            }
+
+            return content.split(/\r?\n/)
+                .map(p => p.trim())
+                .filter(p => p.length > 0);
         });
 
         return [...inlinePatterns, ...filePatterns];
