@@ -42,6 +42,45 @@ describe('CLI synopsis forms', () => {
             expect(output).toBe(`${firstFile}:needle in first\n${secondFile}:needle in second\n`);
         });
     });
+
+    test('supports -v to print non-matching lines', () => {
+        withTempDir((tempDir) => {
+            const inputFile = join(tempDir, 'input.txt');
+            writeFileSync(inputFile, 'alpha\nneedle here\nomega\n', 'utf8');
+
+            const output = execFileSync(process.execPath, [
+                'app/main.js',
+                '-v',
+                'needle',
+                inputFile,
+            ], {
+                cwd: process.cwd(),
+                encoding: 'utf8',
+            });
+
+            expect(output).toBe('alpha\nomega\n');
+        });
+    });
+
+    test('supports --invert-match with -c to count non-matching lines', () => {
+        withTempDir((tempDir) => {
+            const inputFile = join(tempDir, 'input.txt');
+            writeFileSync(inputFile, 'alpha\nneedle here\nomega\n', 'utf8');
+
+            const output = execFileSync(process.execPath, [
+                'app/main.js',
+                '--invert-match',
+                '-c',
+                'needle',
+                inputFile,
+            ], {
+                cwd: process.cwd(),
+                encoding: 'utf8',
+            });
+
+            expect(output).toBe('2\n');
+        });
+    });
 });
 
 function withTempDir(callback) {

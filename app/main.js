@@ -23,6 +23,8 @@ const opts = program
         '              shell scripts that already use -i, to cancel its effects\n' +
         '              because the two options override each other.')
 
+    .option('-v, --invert-match', 'Invert the sense of matching, to select non-matching lines.')
+
     .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
     .option('--color <when>', 'use markers to highlight matching strings', 'auto')
@@ -40,6 +42,7 @@ main({
     patternFiles: opts.file,
     ignoreCase: opts.ignoreCase,
     onlyMatching: opts.onlyMatching,
+    invertMatch: opts.invertMatch,
     count: opts.count,
     shouldColor: shouldColor(opts.color),
     files,

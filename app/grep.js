@@ -80,7 +80,9 @@ function processInput(inputStream, matcher, strategy, context) {
         });
 
         rl.on('line', (line) => {
-            const isMatch = matcher.match(line);
+            const isPatternMatch = matcher.match(line);
+
+            const isMatch = matcher.invertMatch ? !isPatternMatch : isPatternMatch;
 
             if (isMatch) hasMatch = true;
 

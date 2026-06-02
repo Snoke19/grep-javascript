@@ -18,6 +18,10 @@ export class Matcher {
             ? flagsOrOptions.getIgnoreCase()
             : (flagsOrOptions.ignoreCase || false);
 
+        this.invertMatch = typeof flagsOrOptions.getInvertMatch === 'function'
+            ? flagsOrOptions.getInvertMatch()
+            : (flagsOrOptions.invertMatch || false);
+
         this.regex = this._buildRegex();
     }
 

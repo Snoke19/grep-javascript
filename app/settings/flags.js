@@ -4,6 +4,7 @@ class Flags {
 
     #mode;
     #ignoreCase;
+    #invertMatch;
     #onlyMatching;
     #count;
     #shouldColor;
@@ -16,6 +17,7 @@ class Flags {
                     patterns = [],
                     patternFiles = [],
                     ignoreCase,
+                    invertMatch,
                     onlyMatching,
                     count,
                     shouldColor,
@@ -25,6 +27,7 @@ class Flags {
         this.#mode = mode;
 
         this.#ignoreCase = ignoreCase;
+        this.#invertMatch = invertMatch;
         this.#onlyMatching = onlyMatching ?? false;
         this.#count = count ?? false;
         this.#shouldColor = shouldColor ?? false;
@@ -92,6 +95,10 @@ class Flags {
 
     getIgnoreCase() {
         return this.#ignoreCase;
+    }
+
+    getInvertMatch() {
+        return this.#invertMatch;
     }
 }
 
