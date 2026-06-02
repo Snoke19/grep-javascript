@@ -7,15 +7,26 @@ const opts = program
     .name('grep')
     .description('search for patterns in files')
     .version('1.0.0')
+
     .option('-E, --extended-regexp', 'PATTERNS are extended regular expressions')
     .option('-F, --fixed-strings', 'PATTERNS are fixed strings')
     .option('-G, --basic-regexp', 'PATTERNS are basic regular expressions (default)')
     .option('-P, --perl-regexp', 'PATTERNS are Perl-compatible regular expressions')
+
     .option('-e, --regexp <pattern>', 'specify pattern (can be used multiple times)', collect, [])
     .option('-f, --file <file>', 'read patterns from file (can be used multiple times)', collect, [])
+
+    .option('-i, --ignore-case', 'Ignore case distinctions in patterns and input data, so\n' +
+        '              that characters that differ only in case match each other.')
+    .option('--no-ignore-case', 'Do not ignore case distinctions in patterns and input data.\n' +
+        '              This is the default.  This option is useful for passing to\n' +
+        '              shell scripts that already use -i, to cancel its effects\n' +
+        '              because the two options override each other.')
+
     .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
     .option('--color <when>', 'use markers to highlight matching strings', 'auto')
+
     .argument('[pattern]', 'pattern to search for when -e or -f is not used')
     .argument('[files...]', 'files to search')
     .parse()
@@ -27,6 +38,7 @@ main({
     mode: determineMode(opts),
     patterns,
     patternFiles: opts.file,
+    ignoreCase: opts.ignoreCase,
     onlyMatching: opts.onlyMatching,
     count: opts.count,
     shouldColor: shouldColor(opts.color),

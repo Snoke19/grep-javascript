@@ -138,6 +138,18 @@ describe('Matcher match helpers', () => {
         expect(matcher.match('dog')).toBe(false);
     });
 
+    test('ignoreCase matches input that differs only by case', () => {
+        const matcher = new Matcher({pattern: 'Aged', mode: 'G', ignoreCase: true});
+
+        expect(matcher.match('aged top')).toBe(true);
+    });
+
+    test('ignoreCase matches input that differs only by case', () => {
+        const matcher = new Matcher({pattern: 'Aged', mode: 'G', ignoreCase: false});
+
+        expect(matcher.match('aged top')).toBe(false);
+    });
+
     test('getMatches returns every non-overlapping match', () => {
         const matcher = new Matcher({pattern: 'a+', mode: 'E'});
 
@@ -152,6 +164,13 @@ describe('Matcher match helpers', () => {
             {text: 'aa', index: 3},
             {text: 'aaa', index: 6},
         ]);
+    });
+
+    test('repeated global match calls do not leak regex state', () => {
+        const matcher = new Matcher({pattern: 'a', mode: 'F'});
+
+        expect(matcher.getMatches('banana')).toEqual(['a', 'a', 'a']);
+        expect(matcher.getMatches('banana')).toEqual(['a', 'a', 'a']);
     });
 
     test('getFirstMatch returns the first match or null', () => {

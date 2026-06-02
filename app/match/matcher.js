@@ -14,12 +14,16 @@ export class Matcher {
             ? flagsOrOptions.getShouldColor()
             : (flagsOrOptions.shouldColor || false);
 
+        this.ignoreCase = typeof flagsOrOptions.getIgnoreCase === 'function'
+            ? flagsOrOptions.getIgnoreCase()
+            : (flagsOrOptions.ignoreCase || false);
+
         this.regex = this._buildRegex();
     }
 
     _buildRegex(global = false) {
         this._validatePatterns();
-        const flags = global ? 'g' : '';
+        const flags = `${global ? 'g' : ''}${this.ignoreCase ? 'i' : ''}`;
 
         const processedPatterns = this.patterns.map(pat => {
             if (this.mode === 'F') {

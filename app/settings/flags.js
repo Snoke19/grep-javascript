@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 class Flags {
 
     #mode;
+    #ignoreCase;
     #onlyMatching;
     #count;
     #shouldColor;
@@ -14,6 +15,7 @@ class Flags {
                     mode,
                     patterns = [],
                     patternFiles = [],
+                    ignoreCase,
                     onlyMatching,
                     count,
                     shouldColor,
@@ -21,6 +23,8 @@ class Flags {
                 }) {
 
         this.#mode = mode;
+
+        this.#ignoreCase = ignoreCase;
         this.#onlyMatching = onlyMatching ?? false;
         this.#count = count ?? false;
         this.#shouldColor = shouldColor ?? false;
@@ -84,6 +88,10 @@ class Flags {
 
     getFiles() {
         return this.#files;
+    }
+
+    getIgnoreCase() {
+        return this.#ignoreCase;
     }
 }
 
