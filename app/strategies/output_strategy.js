@@ -4,10 +4,10 @@ class OutputStrategy {
     }
 
     formatOutput(text, context = {}) {
-        return context.showFileName ? `${context.fileName}:${text.trim()}` : text;
+        return context.showFileName ? `${context.fileName}:${text}` : text;
     }
 
-    processLine(line, matcher, isMatch) {
+    processLine(line, matcher, isMatch, context) {
         throw new Error("Method 'processLine()' must be implemented.");
     }
 
@@ -20,11 +20,11 @@ class DefaultStrategy extends OutputStrategy {
     processLine(line, matcher, isMatch, context = {}) {
         if (!isMatch) return;
 
-        if (this.flags.getShouldColor()) {
-            console.log(this.formatOutput(matcher.highlight(line), context));
-        } else {
-            console.log(this.formatOutput(line, context));
-        }
+        const output = this.flags.getShouldColor()
+            ? this.formatOutput(matcher.highlight(line), context)
+            : this.formatOutput(line, context);
+
+        process.stdout.write(output + '\n');
     }
 }
 
@@ -41,7 +41,7 @@ class CountStrategy extends OutputStrategy {
     }
 
     onClose() {
-        console.log(this.matchCount);
+        process.stdout.write(`${this.matchCount}\n`);
     }
 }
 
@@ -51,27 +51,19 @@ class OnlyMatchingStrategy extends OutputStrategy {
 
         const matches = matcher.getMatches(line);
         for (const match of matches) {
-            if (this.flags.getShouldColor()) {
-                console.log(this.formatOutput(matcher.highlight(match), context));
-            } else {
-                console.log(this.formatOutput(match, context));
-            }
+            const output = this.flags.getShouldColor()
+                ? this.formatOutput(matcher.highlight(match), context)
+                : this.formatOutput(match, context);
+
+            process.stdout.write(output + '\n');
         }
     }
 }
 
 class OutputStrategyFactory {
     static getStrategy(flags) {
-        const isCount = flags.getCount();
-        const isOnlyMatching = flags.getOnlyMatching();
-
-        if (isCount) {
-            return new CountStrategy(flags);
-        }
-
-        if (isOnlyMatching) {
-            return new OnlyMatchingStrategy(flags);
-        }
+        if (flags.getCount()) return new CountStrategy(flags);
+        if (flags.getOnlyMatching()) return new OnlyMatchingStrategy(flags);
 
         return new DefaultStrategy(flags);
     }

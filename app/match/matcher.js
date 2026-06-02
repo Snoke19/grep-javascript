@@ -43,7 +43,7 @@ export class Matcher {
         let finalPattern = `(?:${processedPatterns.join('|')})`;
 
         if (this.wordRegexp) {
-            finalPattern = `\\b${finalPattern}\\b`;
+            finalPattern = `(?<=^|\\W)${finalPattern}(?=\\W|$)`;
         }
 
         return new RegExp(finalPattern, flags);
