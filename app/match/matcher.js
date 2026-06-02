@@ -22,6 +22,8 @@ export class Matcher {
             ? flagsOrOptions.getInvertMatch()
             : (flagsOrOptions.invertMatch || false);
 
+        this.wordRegexp = flagsOrOptions.getWordRegexp();
+
         this.regex = this._buildRegex();
     }
 
@@ -38,7 +40,11 @@ export class Matcher {
             return pat;
         });
 
-        const finalPattern = `(?:${processedPatterns.join('|')})`;
+        let finalPattern = `(?:${processedPatterns.join('|')})`;
+
+        if (this.wordRegexp) {
+            finalPattern = `\\b${finalPattern}\\b`;
+        }
 
         return new RegExp(finalPattern, flags);
     }

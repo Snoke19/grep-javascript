@@ -6,6 +6,7 @@ class Flags {
     #ignoreCase;
     #invertMatch;
     #onlyMatching;
+    #wordRegexp;
     #count;
     #shouldColor;
     #patterns;
@@ -19,6 +20,7 @@ class Flags {
                     ignoreCase,
                     invertMatch,
                     onlyMatching,
+                    wordRegexp,
                     count,
                     shouldColor,
                     files = []
@@ -33,6 +35,7 @@ class Flags {
         this.#shouldColor = shouldColor ?? false;
         this.#patternFiles = patternFiles;
         this.#files = files;
+        this.#wordRegexp = wordRegexp;
 
         this.#patterns = this.#collectPatterns(patterns, patternFiles);
     }
@@ -99,6 +102,10 @@ class Flags {
 
     getInvertMatch() {
         return this.#invertMatch;
+    }
+
+    getWordRegexp() {
+        return this.#wordRegexp;
     }
 }
 

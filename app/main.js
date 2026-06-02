@@ -24,6 +24,14 @@ const opts = program
         '              because the two options override each other.')
 
     .option('-v, --invert-match', 'Invert the sense of matching, to select non-matching lines.')
+    .option('-w, --word-regexp', 'Select only those lines containing matches that form whole\n' +
+        '              words.  The test is that the matching substring must either\n' +
+        '              be at the beginning of the line, or preceded by a non-word\n' +
+        '              constituent character.  Similarly, it must be either at the\n' +
+        '              end of the line or followed by a non-word constituent\n' +
+        '              character.  Word-constituent characters are letters,\n' +
+        '              digits, and the underscore.  This option has no effect if\n' +
+        '              -x is also specified.')
 
     .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
@@ -43,6 +51,7 @@ main({
     ignoreCase: opts.ignoreCase,
     onlyMatching: opts.onlyMatching,
     invertMatch: opts.invertMatch,
+    wordRegexp: opts.wordRegexp,
     count: opts.count,
     shouldColor: shouldColor(opts.color),
     files,
