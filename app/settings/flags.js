@@ -18,7 +18,7 @@ class Flags {
                     mode,
                     patterns = [],
                     patternFiles = [],
-                    ignoreCase,
+                    ignoreCase = false,
                     invertMatch,
                     onlyMatching,
                     wordRegexp,
@@ -35,13 +35,24 @@ class Flags {
         this.#onlyMatching = onlyMatching ?? false;
         this.#count = count ?? false;
         this.#shouldColor = shouldColor ?? false;
-        this.#patternFiles = patternFiles;
-        this.#files = files;
         this.#wordRegexp = wordRegexp;
-
         this.#lineRegexp = lineRegexp ?? false;
 
-        this.#patterns = this.#collectPatterns(patterns, patternFiles);
+        const validatedPatterns = Array.isArray(patterns)
+            ? patterns
+            : (typeof patterns === 'string' ? [patterns] : []);
+
+        const validatedPatternFiles = Array.isArray(patternFiles)
+            ? patternFiles
+            : (typeof patternFiles === 'string' ? [patternFiles] : []);
+
+        const validatedFiles = Array.isArray(files)
+            ? files
+            : (typeof files === 'string' ? [files] : []);
+
+        this.#patternFiles = validatedPatternFiles;
+        this.#files = validatedFiles;
+        this.#patterns = this.#collectPatterns(validatedPatterns, validatedPatternFiles);
     }
 
     #collectPatterns(inlinePatterns, patternFilePaths) {

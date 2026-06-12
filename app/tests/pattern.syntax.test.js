@@ -1,40 +1,34 @@
 import {Matcher} from '../match/matcher.js';
+import {Flags} from "../settings/flags.js";
 
-function matchPattern(inputLine, pattern, mode = 'E') {
-    return new Matcher({pattern, mode}).match(inputLine);
+function matchPattern(inputLine, pattern, mode = 'E', ignoreCase = false, shouldColor = false) {
+    return new Matcher(new Flags({
+            mode: mode,
+            patterns: pattern,
+            ignoreCase: ignoreCase,
+            shouldColor: shouldColor
+        }
+    )).match(inputLine);
 }
 
 describe('Matcher constructor', () => {
     test('accepts a single pattern string', () => {
-        const matcher = new Matcher({pattern: 'abc', mode: 'F'});
-
-        expect(matcher.match('abc')).toBe(true);
+        expect(matchPattern('abc', 'abc', 'F')).toBe(true);
     });
 
     test('accepts an array of patterns', () => {
-        const matcher = new Matcher({pattern: ['abc', 'def'], mode: 'F'});
-
-        expect(matcher.match('abc')).toBe(true);
-        expect(matcher.match('def')).toBe(true);
-        expect(matcher.match('xyz')).toBe(false);
+        expect(matchPattern('abc', ['abc', 'def'], 'F')).toBe(true);
+        expect(matchPattern('def', ['abc', 'def'], 'F')).toBe(true);
+        expect(matchPattern('xyz', ['abc', 'def'], 'F')).toBe(false);
     });
 
     test('accepts a Flags-like object', () => {
-        const matcher = new Matcher({
-            getPatterns: () => ['hello', 'world'],
-            getMode: () => 'F',
-            getShouldColor: () => true,
-        });
-
-        expect(matcher.match('hello')).toBe(true);
-        expect(matcher.match('world')).toBe(true);
-        expect(matcher.shouldColor).toBe(true);
+        expect(matchPattern('hello', ['hello', 'world'], 'F', false, true)).toBe(true);
+        expect(matchPattern('world', ['hello', 'world'], 'F', false, true)).toBe(true);
     });
 
     test('defaults plain object mode to extended regular expressions', () => {
-        const matcher = new Matcher({pattern: 'a+'});
-
-        expect(matcher.match('aaa')).toBe(true);
+        expect(matchPattern('aaa', 'a+')).toBe(true);
     });
 });
 
@@ -47,10 +41,11 @@ describe('Mode F - fixed strings', () => {
     });
 
     test('matches a literal backslash sequence', () => {
-        const matcher = new Matcher({pattern: String.raw`\d`, mode: 'F'});
+        // Assert that the literal sequence "\d" matches itself
+        expect(matchPattern(String.raw`\d`, String.raw`\d`, 'F')).toBe(true);
 
-        expect(matcher.match(String.raw`\d`)).toBe(true);
-        expect(matcher.match('5')).toBe(false);
+        // Assert that a digit like '5' does NOT match, proving it's treating it as raw text
+        expect(matchPattern('5', String.raw`\d`, 'F')).toBe(false);
     });
 });
 
@@ -75,9 +70,8 @@ describe('Mode G - basic regular expressions', () => {
     });
 
     test('handles a trailing backslash as a literal backslash', () => {
-        const matcher = new Matcher({pattern: 'abc\\', mode: 'G'});
-
-        expect(matcher.match('abc\\')).toBe(true);
+        // Double the backslashes so the JS engine reads a single trailing backslash safely
+        expect(matchPattern('abc\\', 'abc\\', 'G')).toBe(true);
     });
 });
 
@@ -132,33 +126,29 @@ describe('Mode P - Perl-compatible regular expressions', () => {
 
 describe('Matcher match helpers', () => {
     test('match returns true when a pattern appears anywhere', () => {
-        const matcher = new Matcher({pattern: 'cat', mode: 'F'});
+        // Assert that 'cat' does NOT match 'dog'
+        expect(matchPattern('dog', 'cat', 'F')).toBe(false);
 
-        expect(matcher.match('the cat sat')).toBe(true);
-        expect(matcher.match('dog')).toBe(false);
+        // Assert that 'cat' matches when embedded in a sentence
+        expect(matchPattern('the cat sat', 'cat', 'F')).toBe(true);
     });
 
     test('ignoreCase matches input that differs only by case', () => {
-        const matcher = new Matcher({pattern: 'Aged', mode: 'G', ignoreCase: true});
-
-        expect(matcher.match('aged top')).toBe(true);
+        // Assert that when ignoreCase is true (using matchPattern wrapper), it matches case-insensitively
+        expect(matchPattern('aged top', 'Aged', 'G', true)).toBe(true);
     });
 
     test('ignoreCase matches input that differs only by case', () => {
-        const matcher = new Matcher({pattern: 'Aged', mode: 'G', ignoreCase: false});
-
-        expect(matcher.match('aged top')).toBe(false);
+        expect(matchPattern('aged top', 'Aged', 'G', false)).toBe(false);
     });
 
     test('getMatches returns every non-overlapping match', () => {
-        const matcher = new Matcher({pattern: 'a+', mode: 'E'});
-
+        const matcher = new Matcher(new Flags({mode: 'E', patterns: ['a+']}));
         expect(matcher.getMatches('a baa aaa')).toEqual(['a', 'aa', 'aaa']);
     });
 
     test('getMatchesWithIndexes returns text and start index', () => {
-        const matcher = new Matcher({pattern: 'a+', mode: 'E'});
-
+        const matcher = new Matcher(new Flags({mode: 'E', patterns: ['a+']}));
         expect(matcher.getMatchesWithIndexes('a baa aaa')).toEqual([
             {text: 'a', index: 0},
             {text: 'aa', index: 3},
@@ -167,22 +157,22 @@ describe('Matcher match helpers', () => {
     });
 
     test('repeated global match calls do not leak regex state', () => {
-        const matcher = new Matcher({pattern: 'a', mode: 'F'});
+        const matcher = new Matcher(new Flags({mode: 'F', patterns: ['a']}));
 
         expect(matcher.getMatches('banana')).toEqual(['a', 'a', 'a']);
         expect(matcher.getMatches('banana')).toEqual(['a', 'a', 'a']);
     });
 
     test('getFirstMatch returns the first match or null', () => {
-        const matcher = new Matcher({pattern: 'a+', mode: 'E'});
-        const missingMatcher = new Matcher({pattern: 'z', mode: 'F'});
+        const matcher = new Matcher(new Flags({mode: 'E', patterns: ['a+']}));
+        const missingMatcher = new Matcher(new Flags({mode: 'F', patterns: ['z']}));
 
         expect(matcher.getFirstMatch('baaab')).toEqual({text: 'aaa', index: 1});
         expect(missingMatcher.getFirstMatch('abc')).toBeNull();
     });
 
     test('zero-length global matches advance instead of looping forever', () => {
-        const matcher = new Matcher({pattern: String.raw`\d?`, mode: 'E'});
+        const matcher = new Matcher(new Flags({mode: 'E', patterns: ['\\d?']}));
 
         expect(matcher.getMatchesWithIndexes('ab')).toEqual([
             {text: '', index: 0},
@@ -194,13 +184,13 @@ describe('Matcher match helpers', () => {
 
 describe('Matcher highlighting', () => {
     test('wraps matched text with ANSI color codes when color is enabled', () => {
-        const matcher = new Matcher({pattern: 'cat', mode: 'F', shouldColor: true});
+        const matcher = new Matcher(new Flags({patterns: ['cat'], mode: 'F', shouldColor: true}));
 
         expect(matcher.highlight('the cat sat')).toBe('the \x1b[01;31mcat\x1b[m sat');
     });
 
     test('returns the original line when color is disabled', () => {
-        const matcher = new Matcher({pattern: 'cat', mode: 'F'});
+        const matcher = new Matcher(new Flags({patterns: ['cat'], mode: 'F', shouldColor: false}));
 
         expect(matcher.highlight('the cat sat')).toBe('the cat sat');
     });
@@ -208,17 +198,25 @@ describe('Matcher highlighting', () => {
 
 describe('Pattern validation', () => {
     test('rejects invalid regex syntax', () => {
-        expect(() => new Matcher({pattern: '(', mode: 'E'})).toThrow('Invalid regular expression');
+        // An unclosed parenthesis is invalid in Extended Regex mode ('E')
+        const flags = new Flags({patterns: ['('], mode: 'E'});
+
+        expect(() => new Matcher(flags)).toThrow('Invalid regular expression');
     });
 
     test('rejects non-string patterns', () => {
-        expect(() => new Matcher({pattern: 123})).toThrow('pattern must be a string');
-        expect(() => new Matcher({pattern: ['abc', 123]})).toThrow('pattern must be a string');
+        // Your _validatePatterns throws an explicit error if any item isn't a string
+        const badFlags1 = new Flags({patterns: [123], mode: 'F'});
+        const badFlags2 = new Flags({patterns: ['abc', 123], mode: 'F'});
+
+        expect(() => new Matcher(badFlags1)).toThrow('pattern must be a string');
+        expect(() => new Matcher(badFlags2)).toThrow('pattern must be a string');
     });
 
     test('rejects patterns over the configured limit', () => {
-        const pattern = 'a'.repeat(Matcher.MAX_PATTERN_LENGTH + 1);
+        const oversizedPattern = 'a'.repeat(Matcher.MAX_PATTERN_LENGTH + 1);
+        const flags = new Flags({patterns: [oversizedPattern], mode: 'F'});
 
-        expect(() => new Matcher({pattern, mode: 'F'})).toThrow('pattern is too long');
+        expect(() => new Matcher(flags)).toThrow('pattern is too long');
     });
 });

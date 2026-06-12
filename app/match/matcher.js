@@ -1,29 +1,20 @@
+import {Flags} from "../settings/flags.js";
+
 export class Matcher {
     static MAX_PATTERN_LENGTH = 10_000;
 
     constructor(flagsOrOptions) {
-        this.patterns = typeof flagsOrOptions.getPatterns === 'function'
-            ? flagsOrOptions.getPatterns()
-            : (Array.isArray(flagsOrOptions.pattern) ? flagsOrOptions.pattern : [flagsOrOptions.pattern || '']);
 
-        this.mode = typeof flagsOrOptions.getMode === 'function'
-            ? flagsOrOptions.getMode()
-            : (flagsOrOptions.mode || 'E');
+        if (!(flagsOrOptions instanceof Flags)) {
+            throw new TypeError("Expected an instance of the Flags class");
+        }
 
-        this.shouldColor = typeof flagsOrOptions.getShouldColor === 'function'
-            ? flagsOrOptions.getShouldColor()
-            : (flagsOrOptions.shouldColor || false);
-
-        this.ignoreCase = typeof flagsOrOptions.getIgnoreCase === 'function'
-            ? flagsOrOptions.getIgnoreCase()
-            : (flagsOrOptions.ignoreCase || false);
-
-        this.invertMatch = typeof flagsOrOptions.getInvertMatch === 'function'
-            ? flagsOrOptions.getInvertMatch()
-            : (flagsOrOptions.invertMatch || false);
-
+        this.patterns = flagsOrOptions.getPatterns();
+        this.mode = flagsOrOptions.getMode();
+        this.shouldColor = flagsOrOptions.getShouldColor();
+        this.ignoreCase = flagsOrOptions.getIgnoreCase();
+        this.invertMatch = flagsOrOptions.getInvertMatch();
         this.wordRegexp = flagsOrOptions.getWordRegexp();
-
         this.lineRegexp = flagsOrOptions.getLineRegexp();
 
         this.regex = this._buildRegex();
