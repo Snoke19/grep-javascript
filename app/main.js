@@ -8,10 +8,13 @@ const opts = program
     .description('search for patterns in files')
     .version('1.0.0')
 
-    .option('-E, --extended-regexp', 'PATTERNS are extended regular expressions')
-    .option('-F, --fixed-strings', 'PATTERNS are fixed strings')
-    .option('-G, --basic-regexp', 'PATTERNS are basic regular expressions (default)')
-    .option('-P, --perl-regexp', 'PATTERNS are Perl-compatible regular expressions')
+    .option('-E, --extended-regexp', 'Interpret PATTERNS as extended regular expressions (EREs, see below).')
+    .option('-F, --fixed-strings', 'Interpret PATTERNS as fixed strings, not regular expressions.')
+    .option('-G, --basic-regexp', 'Interpret PATTERNS as basic regular expressions (BREs, see below). This is the default.')
+    .option('-P, --perl-regexp', 'Interpret PATTERNS as Perl-compatible regular expressions\n' +
+        '              (PCREs).  This option is experimental when combined with\n' +
+        '              the -z (--null-data) option, and grep -P may warn of\n' +
+        '              unimplemented features.')
 
     .option('-e, --regexp <pattern>', 'specify pattern (can be used multiple times)', collect, [])
     .option('-f, --file <file>', 'read patterns from file (can be used multiple times)', collect, [])
@@ -32,6 +35,10 @@ const opts = program
         '              character.  Word-constituent characters are letters,\n' +
         '              digits, and the underscore.  This option has no effect if\n' +
         '              -x is also specified.')
+    .option('-x, --line-regexp', 'Select only those matches that exactly match the whole\n' +
+        '              line.  For a regular expression pattern, this is like\n' +
+        '              parenthesizing the pattern and then surrounding it with ^\n' +
+        '              and $.')
 
     .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
@@ -44,18 +51,21 @@ const opts = program
 
 const {patterns, files} = resolvePatternsAndFiles(opts, program.args);
 
-main({
-    mode: determineMode(opts),
-    patterns,
-    patternFiles: opts.file,
-    ignoreCase: opts.ignoreCase,
-    onlyMatching: opts.onlyMatching,
-    invertMatch: opts.invertMatch,
-    wordRegexp: opts.wordRegexp,
-    count: opts.count,
-    shouldColor: shouldColor(opts.color),
-    files,
-});
+(async () => {
+    await main({
+        mode: determineMode(opts),
+        patterns,
+        patternFiles: opts.file,
+        ignoreCase: opts.ignoreCase,
+        onlyMatching: opts.onlyMatching,
+        invertMatch: opts.invertMatch,
+        lineRegexp: opts.lineRegexp,
+        wordRegexp: opts.wordRegexp,
+        count: opts.count,
+        shouldColor: shouldColor(opts.color),
+        files,
+    });
+})();
 
 function collect(value, previous) {
     return previous.concat([value]);

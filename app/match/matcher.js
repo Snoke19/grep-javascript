@@ -24,6 +24,8 @@ export class Matcher {
 
         this.wordRegexp = flagsOrOptions.getWordRegexp();
 
+        this.lineRegexp = flagsOrOptions.getLineRegexp();
+
         this.regex = this._buildRegex();
     }
 
@@ -42,8 +44,12 @@ export class Matcher {
 
         let finalPattern = `(?:${processedPatterns.join('|')})`;
 
-        if (this.wordRegexp) {
+        if (this.wordRegexp && this.lineRegexp) {
+            finalPattern = `^(?<=^|\\W)${finalPattern}(?=\\W|$)$`;
+        } else if (this.wordRegexp) {
             finalPattern = `(?<=^|\\W)${finalPattern}(?=\\W|$)`;
+        } else if (this.lineRegexp) {
+            finalPattern = `^${finalPattern}$`;
         }
 
         return new RegExp(finalPattern, flags);

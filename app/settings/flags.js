@@ -7,6 +7,7 @@ class Flags {
     #invertMatch;
     #onlyMatching;
     #wordRegexp;
+    #lineRegexp;
     #count;
     #shouldColor;
     #patterns;
@@ -21,6 +22,7 @@ class Flags {
                     invertMatch,
                     onlyMatching,
                     wordRegexp,
+                    lineRegexp,
                     count,
                     shouldColor,
                     files = []
@@ -36,6 +38,8 @@ class Flags {
         this.#patternFiles = patternFiles;
         this.#files = files;
         this.#wordRegexp = wordRegexp;
+
+        this.#lineRegexp = lineRegexp ?? false;
 
         this.#patterns = this.#collectPatterns(patterns, patternFiles);
     }
@@ -106,6 +110,10 @@ class Flags {
 
     getWordRegexp() {
         return this.#wordRegexp;
+    }
+
+    getLineRegexp() {
+        return this.#lineRegexp;
     }
 }
 
