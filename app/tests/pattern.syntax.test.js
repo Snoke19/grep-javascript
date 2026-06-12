@@ -1,12 +1,14 @@
 import {Matcher} from '../match/matcher.js';
 import {Flags} from "../settings/flags.js";
 
-function matchPattern(inputLine, pattern, mode = 'E', ignoreCase = false, shouldColor = false) {
+function matchPattern(inputLine, pattern, mode = 'E', ignoreCase = false, shouldColor = false, wordRegexp = false, lineRegexp = false) {
     return new Matcher(new Flags({
             mode: mode,
-            patterns: pattern,
+            patterns: Array.isArray(pattern) ? pattern : [pattern],
             ignoreCase: ignoreCase,
-            shouldColor: shouldColor
+            shouldColor: shouldColor,
+            wordRegexp: wordRegexp,
+            lineRegexp: lineRegexp
         }
     )).match(inputLine);
 }
@@ -218,5 +220,33 @@ describe('Pattern validation', () => {
         const flags = new Flags({patterns: [oversizedPattern], mode: 'F'});
 
         expect(() => new Matcher(flags)).toThrow('pattern is too long');
+    });
+});
+
+describe('Word and Line Regexp boundaries', () => {
+    test('wordRegexp enforces word boundaries', () => {
+        // matchPattern(inputLine, pattern, mode, ignoreCase, shouldColor, wordRegexp, lineRegexp)
+        expect(matchPattern('needle here', 'needle', 'F', false, false, true, false)).toBe(true);
+        expect(matchPattern('haystackneedlehere', 'needle', 'F', false, false, true, false)).toBe(false);
+        expect(matchPattern('foo_needle_bar', 'needle', 'F', false, false, true, false)).toBe(false);
+        expect(matchPattern('a.b works', 'a.b', 'F', false, false, true, false)).toBe(true);
+        expect(matchPattern('axb', 'a.b', 'F', false, false, true, false)).toBe(false);
+    });
+
+    test('lineRegexp enforces whole line boundaries', () => {
+        expect(matchPattern('needle', 'needle', 'F', false, false, false, true)).toBe(true);
+        expect(matchPattern('needle here', 'needle', 'F', false, false, false, true)).toBe(false);
+        expect(matchPattern('a.b', 'a.b', 'F', false, false, false, true)).toBe(true);
+        expect(matchPattern('axb', 'a.b', 'F', false, false, false, true)).toBe(false);
+        
+        // With regex
+        expect(matchPattern('cat', 'c.t', 'E', false, false, false, true)).toBe(true);
+        expect(matchPattern('catapult', 'c.t', 'E', false, false, false, true)).toBe(false);
+    });
+
+    test('wordRegexp and lineRegexp combined enforce both exact line and word', () => {
+        expect(matchPattern('needle', 'needle', 'F', false, false, true, true)).toBe(true);
+        expect(matchPattern(' needle ', 'needle', 'F', false, false, true, true)).toBe(false);
+        expect(matchPattern('foo needle bar', 'needle', 'F', false, false, true, true)).toBe(false);
     });
 });

@@ -50,15 +50,21 @@ export async function main(options) {
             showFileName,
         });
 
+        strategy.onFileClose?.({
+            fileName,
+            showFileName,
+        });
+
         hasMatch ||= result.hasMatch;
         hadError ||= result.hadError;
     }
 
-    if (!hadError) {
-        strategy.onClose();
-        process.exitCode = hasMatch ? 0 : 1;
-    } else {
+    strategy.onClose();
+
+    if (hadError) {
         process.exitCode = 2;
+    } else {
+        process.exitCode = hasMatch ? 0 : 1;
     }
 }
 

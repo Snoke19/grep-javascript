@@ -14,6 +14,10 @@ class OutputStrategy {
     onClose() {
         // Default: do nothing on close
     }
+
+    onFileClose(context) {
+        // Default: do nothing on file close
+    }
 }
 
 class DefaultStrategy extends OutputStrategy {
@@ -40,8 +44,10 @@ class CountStrategy extends OutputStrategy {
         }
     }
 
-    onClose() {
-        process.stdout.write(`${this.matchCount}\n`);
+    onFileClose(context = {}) {
+        const output = this.formatOutput(this.matchCount.toString(), context);
+        process.stdout.write(output + '\n');
+        this.matchCount = 0;
     }
 }
 

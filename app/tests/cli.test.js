@@ -176,7 +176,7 @@ describe('CLI synopsis forms', () => {
         });
     });
 
-    test('multi-file: missing file returns exit code 2 and no output', () => {
+    test('multi-file: missing file returns exit code 2 but still outputs valid matches', () => {
         withTempDir((tempDir) => {
             const fileA = join(tempDir, 'file_a.txt');
             const missingFile = join(tempDir, 'no_such_file.txt');
@@ -194,19 +194,19 @@ describe('CLI synopsis forms', () => {
                 ], {
                     cwd: process.cwd(),
                     encoding: 'utf8',
-                    stdio: ['ignore', 'pipe', 'pipe'], // 👈 IMPORTANT
+                    stdio: ['ignore', 'pipe', 'pipe'],
                 });
             } catch (e) {
                 error = e;
             }
 
             expect(error).not.toBeNull();
-            expect(error.status).toBe(2);
+            expect(error?.status).toBe(2);
 
             // normalize Windows line endings just in case
-            const stdout = error.stdout?.replace(/\r\n/g, '\n') ?? '';
+            const stdout = error?.stdout?.replace(/\r\n/g, '\n') ?? '';
 
-            expect(stdout).toBe('');
+            expect(stdout).toBe(`${fileA}:needle here\n`);
         });
     });
 });
