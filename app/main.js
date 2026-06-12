@@ -43,9 +43,9 @@ const opts = program
         '              parenthesizing the pattern and then surrounding it with ^\n' +
         '              and $.')
 
-    .option('-o, --only-matching', 'show only matching parts')
     .option('-c, --count', 'print only count of matching lines')
     .option('--color <when>', 'use markers to highlight matching strings', 'auto')
+    .option('-o, --only-matching', 'show only matching parts')
 
     .argument('[pattern]', 'pattern to search for when -e or -f is not used')
     .argument('[files...]', 'files to search')

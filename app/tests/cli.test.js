@@ -317,73 +317,203 @@ describe('Mode P - Perl-compatible regular expressions', () => {
 
 });
 
+// ---------------------------------------------------------------------------
+// CLI synopsis forms
+// ---------------------------------------------------------------------------
 describe('CLI synopsis forms', () => {
-    test('supports grep PATTERN FILE with one pattern, one file, and no flags', () => {
-        const output = runMultiFileGrep(['needle', 'input.txt'], {
-            'input.txt': ['alpha', 'needle here', 'omega']
-        });
-        expect(output).toBe('needle here\n');
+
+    test('single-file match — exits code 0', () => {
+        expect(runMultiFileGrepRaw(['needle', 'input.txt'], {
+            'input.txt': ['needle here']
+        }).status).toBe(0);
     });
 
-    test('treats extra operands after PATTERN as files', () => {
-        const output = runMultiFileGrep(['needle', 'first.txt', 'second.txt'], {
+    test('single-file no match — exits code 1', () => {
+        expect(runMultiFileGrepRaw(['needle', 'input.txt'], {
+            'input.txt': ['alpha', 'beta']
+        }).status).toBe(1);
+    });
+
+    // --- PATTERN FILE form -------------------------------------------------
+
+    test('PATTERN FILE — single file, no flags, returns only matching lines', () => {
+        expect(runMultiFileGrep(['needle', 'input.txt'], {
+            'input.txt': ['alpha', 'needle here', 'omega']
+        })).toBe('needle here\n');
+    });
+
+    test('PATTERN FILE FILE … — multiple positional file arguments all get processed', () => {
+        expect(runMultiFileGrep(['needle', 'first.txt', 'second.txt'], {
             'first.txt': ['needle in first'],
             'second.txt': ['needle in second']
-        });
-        expect(output).toBe('first.txt:needle in first\nsecond.txt:needle in second\n');
+        })).toBe('first.txt:needle in first\nsecond.txt:needle in second\n');
     });
 
-    test('supports -v to print non-matching lines', () => {
-        const output = runMultiFileGrep(['-v', 'needle', 'input.txt'], {
-            'input.txt': ['alpha', 'needle here', 'omega']
-        });
-        expect(output).toBe('alpha\nomega\n');
+    // --- filename prefix rules ---------------------------------------------
+
+    test('single-file — match lines have no filename prefix', () => {
+        expect(runMultiFileGrep(['needle', 'file_a.txt'], {
+            'file_a.txt': ['alpha', 'needle here', 'omega']
+        })).toBe('needle here\n');
     });
 
-    test('supports --invert-match with -c to count non-matching lines', () => {
-        const output = runMultiFileGrep(['--invert-match', '-c', 'needle', 'input.txt'], {
-            'input.txt': ['alpha', 'needle here', 'omega']
-        });
-        expect(output).toBe('2\n');
-    });
-
-    test('multi-file: filename prefix', () => {
-        const output = runMultiFileGrep(['needle', 'file_a.txt', 'file_b.txt'], {
+    test('multi-file — each match line is prefixed with the source filename', () => {
+        expect(runMultiFileGrep(['needle', 'file_a.txt', 'file_b.txt'], {
             'file_a.txt': ['needle here', 'haystack'],
             'file_b.txt': ['no match', 'needle again'],
             'file_c.txt': ['nothing at all']
-        });
-        expect(output).toBe('file_a.txt:needle here\nfile_b.txt:needle again\n');
+        })).toBe('file_a.txt:needle here\nfile_b.txt:needle again\n');
     });
 
-    test('single-file: no filename prefix', () => {
-        const output = runMultiFileGrep(['needle', 'file_a.txt'], {
-            'file_a.txt': ['alpha', 'needle here', 'omega']
-        });
-        expect(output).toBe('needle here\n');
-    });
-
-    test('multi-file: partial match', () => {
-        const output = runMultiFileGrep(['needle', 'file_a.txt', 'file_c.txt'], {
+    test('multi-file — files with zero matches are omitted from output', () => {
+        expect(runMultiFileGrep(['needle', 'file_a.txt', 'file_c.txt'], {
             'file_a.txt': ['needle here', 'haystack'],
             'file_c.txt': ['nothing at all']
-        });
-        expect(output).toBe('file_a.txt:needle here\n');
+        })).toBe('file_a.txt:needle here\n');
     });
 
-    test('multi-file: count per file (-c)', () => {
-        const output = runMultiFileGrep(['-c', 'needle', 'file_a.txt', 'file_b.txt'], {
+    test('-H / --with-filename — forces filename prefix even for a single file', () => {
+        expect(runMultiFileGrep(['-H', 'needle', 'input.txt'], {
+            'input.txt': ['alpha', 'needle here', 'omega']
+        })).toBe('input.txt:needle here\n');
+    });
+
+    test('-h / --no-filename — suppresses filename prefix in multi-file output', () => {
+        expect(runMultiFileGrep(['-h', 'needle', 'file_a.txt', 'file_b.txt'], {
+            'file_a.txt': ['needle in a'],
+            'file_b.txt': ['needle in b']
+        })).toBe('needle in a\nneedle in b\n');
+    });
+
+    // --- invert match ------------------------------------------------------
+
+    test('-v / --invert-match — single file, prints only non-matching lines', () => {
+        expect(runMultiFileGrep(['-v', 'needle', 'input.txt'], {
+            'input.txt': ['alpha', 'needle here', 'omega']
+        })).toBe('alpha\nomega\n');
+    });
+
+    test('-v multi-file — inverts across all files with filename prefix', () => {
+        expect(runMultiFileGrep(['-v', 'needle', 'file_a.txt', 'file_b.txt'], {
+            'file_a.txt': ['needle', 'haystack'],
+            'file_b.txt': ['straw', 'needle too']
+        })).toBe('file_a.txt:haystack\nfile_b.txt:straw\n');
+    });
+
+    // --- count mode --------------------------------------------------------
+
+    test('-c single-file — reports match count without filename prefix', () => {
+        expect(runMultiFileGrep(['-c', 'needle', 'input.txt'], {
+            'input.txt': ['needle', 'haystack', 'needle again']
+        })).toBe('2\n');
+    });
+
+    test('-c multi-file — reports per-file count with filename prefix', () => {
+        expect(runMultiFileGrep(['-c', 'needle', 'file_a.txt', 'file_b.txt'], {
             'file_a.txt': ['needle here', 'haystack', 'needle again'],
             'file_b.txt': ['no match', 'needle']
-        });
-        expect(output).toBe('file_a.txt:2\nfile_b.txt:1\n');
+        })).toBe('file_a.txt:2\nfile_b.txt:1\n');
     });
 
-    test('multi-file: missing file returns exit code 2 but still outputs valid matches', () => {
+    test('--invert-match -c — counts non-matching lines', () => {
+        expect(runMultiFileGrep(['--invert-match', '-c', 'needle', 'input.txt'], {
+            'input.txt': ['alpha', 'needle here', 'omega']
+        })).toBe('2\n');
+    });
+
+    // --- line numbers ------------------------------------------------------
+
+    test('-n / --line-number — prefixes each match with its 1-based line number', () => {
+        expect(runMultiFileGrep(['-n', 'needle', 'input.txt'], {
+            'input.txt': ['alpha', 'needle here', 'omega', 'needle again']
+        })).toBe('2:needle here\n4:needle again\n');
+    });
+
+    test('-n multi-file — includes both filename and line number', () => {
+        expect(runMultiFileGrep(['-n', 'needle', 'file_a.txt', 'file_b.txt'], {
+            'file_a.txt': ['alpha', 'needle here'],
+            'file_b.txt': ['needle first', 'omega']
+        })).toBe('file_a.txt:2:needle here\nfile_b.txt:1:needle first\n');
+    });
+
+    // --- case-insensitive --------------------------------------------------
+
+    test('-i / --ignore-case — matches regardless of letter case', () => {
+        expect(runMultiFileGrep(['-i', 'needle', 'input.txt'], {
+            'input.txt': ['NEEDLE', 'Needle', 'haystack']
+        })).toBe('NEEDLE\nNeedle\n');
+    });
+
+    // --- file-list flags ---------------------------------------------------
+
+    test('-l / --files-with-matches — prints only filenames containing at least one match', () => {
+        expect(runMultiFileGrep(['-l', 'needle', 'file_a.txt', 'file_b.txt', 'file_c.txt'], {
+            'file_a.txt': ['needle here'],
+            'file_b.txt': ['no match'],
+            'file_c.txt': ['another needle']
+        })).toBe('file_a.txt\nfile_c.txt\n');
+    });
+
+    test('-L / --files-without-match — prints only filenames with no match', () => {
+        expect(runMultiFileGrep(['-L', 'needle', 'file_a.txt', 'file_b.txt', 'file_c.txt'], {
+            'file_a.txt': ['needle here'],
+            'file_b.txt': ['no match'],
+            'file_c.txt': ['another needle']
+        })).toBe('file_b.txt\n');
+    });
+
+    // --- only-matching -----------------------------------------------------
+
+    test('-o / --only-matching — prints only the matched substring, not the whole line', () => {
+        expect(runMultiFileGrep(['-E', '-o', String.raw`\d+`, 'input.txt'], {
+            'input.txt': ['abc123def', 'no digits', '456']
+        })).toBe('123\n456\n');
+    });
+
+    test('-o / --only-matching — each match on a line with multiple matches gets its own output line', () => {
+        expect(runMultiFileGrep(['-E', '-o', String.raw`\d+`, 'input.txt'], {
+            'input.txt': ['abc123def456', 'no digits']
+        })).toBe('123\n456\n');
+    });
+
+    // --- quiet mode --------------------------------------------------------
+
+    test('-q / --quiet — exits 0 on first match, produces no output', () => {
+        const result = runMultiFileGrepRaw(['-q', 'needle', 'input.txt'], {
+            'input.txt': ['alpha', 'needle here', 'omega']
+        });
+        expect(result.status).toBe(0);
+        expect(result.stdout).toBe('');
+    });
+
+    test('-q / --quiet — exits 1 on no match, produces no output', () => {
+        const result = runMultiFileGrepRaw(['-q', 'needle', 'input.txt'], {
+            'input.txt': ['alpha', 'beta', 'gamma']
+        });
+        expect(result.status).toBe(1);
+        expect(result.stdout).toBe('');
+    });
+
+    // --- explicit pattern via -e -------------------------------------------
+
+    test('-e PATTERN — accepts pattern via flag instead of positional argument', () => {
+        expect(runMultiFileGrep(['-e', 'needle', 'input.txt'], {
+            'input.txt': ['needle here', 'haystack']
+        })).toBe('needle here\n');
+    });
+
+    test('multiple -e flags — matches any line satisfying at least one pattern', () => {
+        expect(runMultiFileGrep(['-e', 'cat', '-e', 'dog', 'input.txt'], {
+            'input.txt': ['cat', 'dog', 'bird', 'catdog']
+        })).toBe('cat\ndog\ncatdog\n');
+    });
+
+    // --- error handling ----------------------------------------------------
+
+    test('missing file — exits code 2 but outputs matches from accessible files', () => {
         const result = runMultiFileGrepRaw(['needle', 'no_such_file.txt', 'file_a.txt'], {
             'file_a.txt': ['needle here']
         });
-
         expect(result.status).toBe(2);
         expect(result.stdout).toBe('file_a.txt:needle here\n');
     });
@@ -402,6 +532,26 @@ describe('Pattern parsing basic', () => {
         expect(runGrep(['a+'], ['aaa'])).toBe('');
         expect(runGrep(['a\\+'], ['aaa'])).toBe('aaa\n');
     });
+
+    test('explicitly selects fixed-string mode with -F', () => {
+        // -F treats regex characters literally
+        expect(runGrep(['-F', '^a'], ['^a'])).toBe('^a\n');
+    });
+
+    test('explicitly selects extended regex mode with -E', () => {
+        expect(runGrep(['-E', 'a+'], ['aaa'])).toBe('aaa\n');
+    });
+
+    test('throws or exits with 2 when no pattern is provided', () => {
+        const res = runGrepRaw([], ['some line']);
+        expect(res.status).toBe(2);
+        expect(res.stderr).toContain('usage'); // or a similar error message
+    });
+
+    test('accepts empty pattern in -F mode (matches every line)', () => {
+        const lines = ['hello', 'world'];
+        expect(runGrep(['-F', ''], lines)).toBe('hello\nworld\n');
+    });
 });
 
 describe('Match behaviors', () => {
@@ -412,6 +562,59 @@ describe('Match behaviors', () => {
     test('ignoreCase matches input that differs only by case', () => {
         expect(runGrep(['-G', '-i', 'Aged'], ['aged top'])).toBe('aged top\n');
         expect(runGrep(['-G', 'Aged'], ['aged top'])).toBe('');
+    });
+
+    test('-v inverts the match', () => {
+        expect(runGrep(['-F', '-v', 'cat'], ['cat', 'dog'])).toBe('dog\n');
+    });
+
+    test('-c counts matching lines', () => {
+        expect(runGrep(['-F', '-c', 'cat'], ['cat', 'dog', 'cat'])).toBe('2\n');
+    });
+
+    test('-o shows only the matching part', () => {
+        expect(runGrep(['-F', '-o', 'cat'], ['the cat sat'])).toBe('cat\n');
+    });
+
+    test('-o with multiple matches on one line outputs each on its own line', () => {
+        expect(runGrep(['-F', '-o', 'cat'], ['catcat'])).toBe('cat\ncat\n');
+    });
+
+    test('-n prefixes line numbers', () => {
+        expect(runGrep(['-F', '-n', 'cat'], ['dog', 'cat'])).toBe('2:cat\n');
+    });
+
+    test('-n with -o still prefixes the line number for each match', () => {
+        const out = runGrep(['-F', '-n', '-o', 'cat'], ['dog', 'catcat']);
+        expect(out).toBe('2:cat\n2:cat\n');
+    });
+
+    test('-i works with -F', () => {
+        expect(runGrep(['-F', '-i', 'Cat'], ['cat'])).toBe('cat\n');
+    });
+
+    test('-i works with -E', () => {
+        expect(runGrep(['-E', '-i', 'a+'], ['AAA'])).toBe('AAA\n');
+    });
+
+    test('-v and -c combined count non-matching lines', () => {
+        expect(runGrep(['-F', '-v', '-c', 'cat'], ['cat', 'dog', 'bird'])).toBe('2\n');
+    });
+
+    test('-c outputs 0 when no lines match', () => {
+        expect(runGrep(['-F', '-c', 'xyz'], ['abc'])).toBe('0\n');
+    });
+
+    // Error when combining mutually exclusive flags
+    test('exits with 2 when combining -v and -o (incompatible)', () => {
+        const res = runGrepRaw(['-F', '-v', '-o', 'cat'], ['abc']);
+        expect(res.status).toBe(2);
+        expect(res.stderr).toMatch(/cannot combine/i);
+    });
+
+    test('exits with 2 when combining -c and -o (incompatible)', () => {
+        const res = runGrepRaw(['-F', '-c', '-o', 'cat'], ['abc']);
+        expect(res.status).toBe(2);
     });
 });
 
@@ -424,6 +627,30 @@ describe('Highlighting', () => {
     test('returns the original line when color is disabled', () => {
         const out = runGrep(['-F', '--color=never', 'cat'], ['the cat sat']);
         expect(out).toBe('the cat sat\n');
+    });
+
+    test('--color=auto behaves like always when stdout is a terminal', () => {
+        // Simulate a tty – implementation may depend on isatty, but we can
+        // still test that the code path adds ANSI codes. Adjust if needed.
+        const out = runGrep(['-F', '--color=auto', 'cat'], ['the cat sat']);
+        // If you can’t guarantee auto = always in the test env, treat it as a
+        // potential behaviour; but ideally set up a flag to force terminal.
+        // For simplicity, we just verify no error and it doesn't equal plain line.
+        expect(out).not.toBe('the cat sat\n');
+    });
+
+    test('coloring works with -o and multiple matches', () => {
+        const out = runGrep(['-F', '--color=always', '-o', 'cat'], ['catcat']);
+        const red = '\x1b[01;31m';
+        const reset = '\x1b[m';
+        expect(out).toBe(`${red}cat${reset}\n${red}cat${reset}\n`);
+    });
+
+    test('colors entire match even when pattern contains special chars', () => {
+        const out = runGrep(['-F', '--color=always', '^'], ['a^b']);
+        const red = '\x1b[01;31m';
+        const reset = '\x1b[m';
+        expect(out).toBe(`a${red}^${reset}b\n`);
     });
 });
 
@@ -439,6 +666,35 @@ describe('Pattern validation', () => {
         const result = runGrepRaw(['-F', oversizedPattern], ['test']);
         expect(result.status).toBe(2);
         expect(result.stderr).toContain('pattern is too long');
+    });
+
+    test('rejects invalid basic regex syntax (-G)', () => {
+        const res = runGrepRaw(['-G', '['], ['test']);
+        expect(res.status).toBe(2);
+        expect(res.stderr).toContain('Invalid regular expression');
+    });
+
+    test('rejects empty regex pattern in -E (invalid regex)', () => {
+        // Some implementations treat empty pattern as invalid, others as match‑all.
+        // Adjust based on your expected behaviour.
+        const res = runGrepRaw(['-E', ''], ['test']);
+        // if invalid:
+        expect(res.status).toBe(2);
+        expect(res.stderr).toContain('Invalid regular expression');
+    });
+
+    test('rejects patterns over limit for -G', () => {
+        const long = 'a'.repeat(10001);
+        const res = runGrepRaw(['-G', long], ['test']);
+        expect(res.status).toBe(2);
+        expect(res.stderr).toContain('pattern is too long');
+    });
+
+    test('rejects patterns over limit for -E', () => {
+        const long = 'a'.repeat(10001);
+        const res = runGrepRaw(['-E', long], ['test']);
+        expect(res.status).toBe(2);
+        expect(res.stderr).toContain('pattern is too long');
     });
 });
 
@@ -459,9 +715,64 @@ describe('Word and Line Regexp boundaries', () => {
     test('wordRegexp and lineRegexp combined enforce both exact line and word', () => {
         expect(runGrep(['-F', '-w', '-x', 'needle'], ['needle', ' needle ', 'foo needle bar'])).toBe('needle\n');
     });
+
+    test('-w with -G (basic regex) enforces word boundaries', () => {
+        const lines = ['needle here', 'needle123', 'needle_', '_needle'];
+        expect(runGrep(['-G', '-w', 'needle'], lines)).toBe('needle here\n');
+    });
+
+    test('-w with -E (extended regex) enforces word boundaries', () => {
+        const lines = ['cat', 'copycat', 'cat_', 'cat!'];
+        expect(runGrep(['-E', '-w', 'cat'], lines)).toBe('cat\ncat!\n');
+    });
+
+    test('-x with -G matches whole line using basic regex', () => {
+        expect(runGrep(['-G', '-x', 'c.t'], ['cat', 'cot', 'catapult'])).toBe('cat\ncot\n');
+    });
+
+    test('-x with -E matches whole line using extended regex', () => {
+        expect(runGrep(['-E', '-x', 'c.t'], ['cat', 'cot', 'catapult'])).toBe('cat\ncot\n');
+    });
+
+    test('-w and -x together with regex patterns', () => {
+        // The whole line must be a single “word” that matches the pattern
+        expect(runGrep(['-E', '-w', '-x', 'c.t'], ['cat', 'c t', 'cat '])).toBe('cat\n');
+        expect(runGrep(['-F', '-w', '-x', 'needle'], ['needle', ' needle'])).toBe('needle\n');
+    });
 });
 
 describe('-w, --word-regexp', () => {
+    test('-w with -v selects lines without a whole-word match', () => {
+        const lines = ['needle', 'needlework', 'no match'];
+        expect(runGrep(['-w', '-v', 'needle'], lines)).toBe('needlework\nno match\n');
+    });
+
+    test('-w with -c and -i counts case-insensitive whole words', () => {
+        const lines = ['Needle', 'needlework', 'NEEDLE'];
+        expect(runGrep(['-w', '-i', '-c', 'needle'], lines)).toBe('2\n');
+    });
+
+    test('-w with pattern containing only non-word characters', () => {
+        // Should match when surrounded by word boundaries (i.e., white space or line edges)
+        const lines = ['@@', 'a@@b', 'x@@', '@@x', 'hi @@ there'];
+        expect(runGrep(['-w', '-F', '@@'], lines)).toBe('@@\nhi @@ there\n');
+    });
+
+    test('-w with pattern that contains mixed word/non-word at edges', () => {
+        // e.g., "#tag" – the '#' is non-word, 'tag' is word. The whole pattern must be a "word".
+        // A word boundary exists before '#' if preceded by non-word/start, and after 'g' if followed by non-word/end.
+        const lines = ['#tag', 'x#tag', '#tagx', 'a#tag b'];
+        expect(runGrep(['-w', '-F', '#tag'], lines)).toBe('#tag\na#tag b\n');
+    });
+
+    test('-w with empty pattern in -F (matches all lines because empty word boundary?)', () => {
+        // grep with -w '' should match lines that contain at least one word boundary?
+        // Typically, grep -w '' matches nothing because empty pattern is invalid.
+        // We'll adjust based on your implementation; often it is rejected or returns nothing.
+        const output = runGrep(['-w', '-F', ''], ['anything']);
+        expect(output).toBe('');
+    });
+
     test('selects lines where the match is bounded by line edges or non-word characters', () => {
         const output = runGrep(['-w', 'needle'], [
             'needle at start',
@@ -601,5 +912,51 @@ describe('-w, --word-regexp', () => {
         ]);
 
         expect(output).toBe('');
+    });
+});
+
+describe('Edge cases and robustness', () => {
+    test('works with empty line list', () => {
+        expect(runGrep(['-F', 'cat'], [])).toBe('');
+    });
+
+    test('line with only a newline (empty string in array)', () => {
+        const lines = [''];
+        // Does it match? For pattern '' with -F, empty pattern matches everywhere, so yes.
+        expect(runGrep(['-F', ''], lines)).toBe('\n');
+        // For non-empty pattern, no match.
+        expect(runGrep(['-F', 'cat'], lines)).toBe('');
+    });
+
+    test('very long line (e.g., 100k chars)', () => {
+        const longLine = 'a'.repeat(100000) + 'cat' + 'b'.repeat(100000);
+        const output = runGrep(['-F', 'cat'], [longLine]);
+        expect(output).toBe(longLine + '\n');
+    });
+
+    test('exit code 0 when at least one line matches', () => {
+        const res = runGrepRaw(['-F', 'cat'], ['cat']);
+        expect(res.status).toBe(0);
+    });
+
+    test('exit code 1 when no line matches', () => {
+        const res = runGrepRaw(['-F', 'cat'], ['dog']);
+        expect(res.status).toBe(1);
+    });
+
+    test('multiple -e flags with -v inverts all patterns', () => {
+        const output = runGrep(['-F', '-v', '-e', 'cat', '-e', 'dog'], ['cat', 'dog', 'bird']);
+        expect(output).toBe('bird\n');
+    });
+
+    test('handles pattern that is a substring of the line multiple times', () => {
+        const output = runGrep(['-F', '-o', 'a'], ['banana']);
+        expect(output).toBe('a\na\na\n');
+    });
+
+    test('color codes do not break line counting with -n', () => {
+        const out = runGrep(['-F', '-n', '--color=always', 'cat'], ['dog', 'cat']);
+        // Line number should appear before ANSI codes
+        expect(out).toMatch(/^2:.*cat/m);
     });
 });
