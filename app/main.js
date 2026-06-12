@@ -1,6 +1,9 @@
 import {Command} from "commander";
 import {main} from "./grep.js";
 
+const EMPTY_SENTINEL = '\0EMPTY_PATTERN\0';
+const argv = preprocessArgv(process.argv);
+
 const program = new Command();
 
 const opts = program
@@ -46,8 +49,13 @@ const opts = program
 
     .argument('[pattern]', 'pattern to search for when -e or -f is not used')
     .argument('[files...]', 'files to search')
-    .parse()
+    .parse(argv)
     .opts();
+
+// Restore any empty patterns that were replaced with sentinels
+if (opts.regexp) {
+    opts.regexp = opts.regexp.map(p => p === EMPTY_SENTINEL ? '' : p);
+}
 
 const {patterns, files} = resolvePatternsAndFiles(opts, program.args);
 
@@ -69,6 +77,21 @@ const {patterns, files} = resolvePatternsAndFiles(opts, program.args);
 
 function collect(value, previous) {
     return previous.concat([value]);
+}
+
+/**
+ * Preprocess argv to handle empty -e arguments.
+ * Replaces empty strings following -e/--regexp with a sentinel
+ * that Commander.js will accept.
+ */
+function preprocessArgv(originalArgv) {
+    const args = [...originalArgv];
+    for (let i = 0; i < args.length; i++) {
+        if ((args[i] === '-e' || args[i] === '--regexp') && i + 1 < args.length && args[i + 1] === '') {
+            args[i + 1] = EMPTY_SENTINEL;
+        }
+    }
+    return args;
 }
 
 function determineMode(opts) {
