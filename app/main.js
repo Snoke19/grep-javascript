@@ -45,6 +45,12 @@ const opts = program
 
     .option('-c, --count', 'print only count of matching lines')
     .option('--color <when>', 'use markers to highlight matching strings', 'auto')
+    .option('-L, --files-without-match', 'Suppress normal output; instead print the name of each\n' +
+        '              input file from which no output would normally have been\n' +
+        '              printed.')
+    .option('-l, --files-with-matches', 'Suppress normal output; instead print the name of each\n' +
+        '              input file from which output would normally have been\n' +
+        '              printed.  Scanning each input file stops upon first match.')
     .option('-o, --only-matching', 'show only matching parts')
 
     .argument('[pattern]', 'pattern to search for when -e or -f is not used')
@@ -71,6 +77,8 @@ const {patterns, files} = resolvePatternsAndFiles(opts, program.args);
         wordRegexp: opts.wordRegexp,
         count: opts.count,
         shouldColor: shouldColor(opts.color),
+        filesWithoutMatch: opts.filesWithoutMatch,
+        filesWithMatches: opts.filesWithMatches,
         files,
     });
 })();

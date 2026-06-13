@@ -10,6 +10,8 @@ class Flags {
     #lineRegexp;
     #count;
     #shouldColor;
+    #filesWithoutMatch;
+    #filesWithMatches;
     #patterns;
     #patternFiles;
     #files;
@@ -25,6 +27,8 @@ class Flags {
                     lineRegexp,
                     count,
                     shouldColor,
+                    filesWithoutMatch,
+                    filesWithMatches,
                     files = []
                 }) {
 
@@ -35,6 +39,10 @@ class Flags {
         this.#onlyMatching = onlyMatching ?? false;
         this.#count = count ?? false;
         this.#shouldColor = shouldColor ?? false;
+
+        this.#filesWithoutMatch = filesWithoutMatch;
+        this.#filesWithMatches = filesWithMatches;
+
         this.#wordRegexp = wordRegexp;
         this.#lineRegexp = lineRegexp ?? false;
 
@@ -125,6 +133,15 @@ class Flags {
 
     getLineRegexp() {
         return this.#lineRegexp;
+    }
+
+
+    getFilesWithoutMatch() {
+        return this.#filesWithoutMatch;
+    }
+
+    getFilesWithMatches() {
+        return this.#filesWithMatches;
     }
 }
 

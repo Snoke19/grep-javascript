@@ -1,40 +1,66 @@
-import {Matcher} from './match/matcher.js';
 import readline from 'node:readline';
+
+import {Matcher} from './match/matcher.js';
 import {Flags} from './settings/flags.js';
 import {OutputStrategyFactory} from './strategies/output_strategy.js';
 import {readStreamFile} from './streaming/readStreamFile.js';
-import {handleStreamError} from "./streaming/handleStreamError.js";
+import {handleStreamError} from './streaming/handleStreamError.js';
 
 export async function main(options) {
-
-    let flags;
-    try {
-        flags = new Flags(options);
-    } catch (error) {
-        console.error(`${error.message}`);
-        process.exitCode = 2;
-        return;
-    }
+    const flags = createFlags(options);
+    if (!flags) return;
 
     if (flags.getPatterns().length === 0) {
-        console.error("Expected a pattern");
+        console.error('Expected a pattern');
         process.exitCode = 1;
         return;
     }
 
-    let matcher;
+    const matcher = createMatcher(flags);
+    if (!matcher) return;
+
+    const strategy = OutputStrategyFactory.getStrategy(flags);
+    const files = flags.getFiles();
+
+    const result = files.length > 0
+        ? await processFiles(files, matcher, strategy)
+        : await processStdin(matcher, strategy);
+
+    strategy.onClose();
+
+    process.exitCode = result.hadError
+        ? 2
+        : flags.getFilesWithMatches() ? (result.anyFileHadMatch ? 0 : 1)
+            : flags.getFilesWithoutMatch() ? (result.anyFileHadNoMatch ? 0 : 1)
+                : result.hasMatch ? 0 : 1;
+}
+
+function createFlags(options) {
     try {
-        matcher = new Matcher(flags);
+        return new Flags(options);
+    } catch (error) {
+        console.error(error.message);
+        process.exitCode = 2;
+        return null;
+    }
+}
+
+function createMatcher(flags) {
+    try {
+        return new Matcher(flags);
     } catch (error) {
         console.error(`grep: invalid pattern: ${error.message}`);
         process.exitCode = 2;
-        return;
+        return null;
     }
+}
 
-    const strategy = OutputStrategyFactory.getStrategy(flags);
+async function processFiles(files, matcher, strategy) {
     let hasMatch = false;
     let hadError = false;
-    const files = flags.getFiles().length ? flags.getFiles() : [null];
+    let anyFileHadMatch = false;
+    let anyFileHadNoMatch = false;
+
     const showFileName = files.length > 1;
 
     for (const fileName of files) {
@@ -45,27 +71,43 @@ export async function main(options) {
             continue;
         }
 
-        const result = await processInput(inputStream, matcher, strategy, {
+        const context = {
             fileName,
             showFileName,
-        });
+        };
 
-        strategy.onFileClose?.({
-            fileName,
-            showFileName,
-        });
+        const result = await processInput(inputStream, matcher, strategy, context);
+        strategy.onFileProcessed?.(context);
+        strategy.onFileClose?.(context);
 
         hasMatch ||= result.hasMatch;
         hadError ||= result.hadError;
+
+        if (result.hasMatch) {
+            anyFileHadMatch = true;
+        } else {
+            anyFileHadNoMatch = true;
+        }
     }
 
-    strategy.onClose();
+    return {
+        hasMatch,
+        hadError,
+        anyFileHadMatch,
+        anyFileHadNoMatch,
+    };
+}
 
-    if (hadError) {
-        process.exitCode = 2;
-    } else {
-        process.exitCode = hasMatch ? 0 : 1;
-    }
+function processStdin(matcher, strategy) {
+    return processInput(
+        process.stdin,
+        matcher,
+        strategy,
+        {
+            fileName: null,
+            showFileName: false,
+        }
+    );
 }
 
 function processInput(inputStream, matcher, strategy, context) {
@@ -78,7 +120,7 @@ function processInput(inputStream, matcher, strategy, context) {
             terminal: false,
         });
 
-        inputStream.on("error", (error) => {
+        inputStream.on('error', (error) => {
             handleStreamError(error, context.fileName, () => {
                 hadError = true;
                 rl.close();

@@ -66,10 +66,65 @@ class OnlyMatchingStrategy extends OutputStrategy {
     }
 }
 
+class FilesWithMatchesStrategy extends OutputStrategy {
+    constructor(flags) {
+        super(flags);
+        this.hasMatch = false;
+    }
+
+    processLine(line, matcher, isMatch, context) {
+        if (isMatch && !this.hasMatch) {
+            this.hasMatch = true;
+        }
+    }
+
+    onFileProcessed(context = {}) {
+        if (this.hasMatch) {
+            process.stdout.write(`${context.fileName}\n`);
+        }
+
+        this.hasMatch = false;
+    }
+}
+
+class FilesWithoutMatchStrategy extends OutputStrategy {
+    constructor(flags) {
+        super(flags);
+        this.hasMatch = false;
+    }
+
+    processLine(line, matcher, isMatch) {
+        if (isMatch) {
+            this.hasMatch = true;
+        }
+    }
+
+    onFileProcessed(context = {}) {
+        if (!this.hasMatch) {
+            process.stdout.write(`${context.fileName}\n`);
+        }
+
+        this.hasMatch = false;
+    }
+}
+
 class OutputStrategyFactory {
     static getStrategy(flags) {
-        if (flags.getCount()) return new CountStrategy(flags);
-        if (flags.getOnlyMatching()) return new OnlyMatchingStrategy(flags);
+        if (flags.getFilesWithMatches()) {
+            return new FilesWithMatchesStrategy(flags);
+        }
+
+        if (flags.getFilesWithoutMatch()) {
+            return new FilesWithoutMatchStrategy(flags);
+        }
+
+        if (flags.getCount()) {
+            return new CountStrategy(flags);
+        }
+
+        if (flags.getOnlyMatching()) {
+            return new OnlyMatchingStrategy(flags);
+        }
 
         return new DefaultStrategy(flags);
     }
